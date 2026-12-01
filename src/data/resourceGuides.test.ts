@@ -1,24 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import resourceGuidesJson from './resource-guides.json';
 
-type ResourceGuide = {
-  title: string;
-  intro: string;
-  sections: Array<{ heading: string; paragraphs: string[]; bullets?: string[] }>;
-  related: Array<{ to: string; label: string }>;
-  reviewed: string;
-};
+const guide = resourceGuidesJson['/methodology'];
 
-const guides = resourceGuidesJson as Record<string, ResourceGuide>;
-const routes = ['/interview-guide', '/methodology'];
-
-describe('long-form resource guides', () => {
-  it('covers both original editorial resources', () => {
-    expect(Object.keys(guides).sort()).toEqual([...routes].sort());
+describe('methodology resource', () => {
+  it('defines the methodology route', () => {
+    expect(Object.keys(resourceGuidesJson)).toEqual(['/methodology']);
   });
 
-  it.each(routes)('%s is substantial, structured and internally linked', (route) => {
-    const guide = guides[route];
+  it('is substantial, structured and internally linked', () => {
     const text = [
       guide.title,
       guide.intro,

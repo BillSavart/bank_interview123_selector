@@ -17,9 +17,8 @@ describe.each(configs)('$file crawler routing', ({ text }) => {
     expect(text).toContain('# Unknown public paths and files are served without an SPA fallback');
   });
 
-  it('serves both long-form resource routes from generated HTML', () => {
+  it('serves the methodology page from generated HTML', () => {
     const publicPages = text.match(/@publicpage path[^\n]+/)?.[0] || '';
-    expect(publicPages).toContain('/interview-guide');
     expect(publicPages).toContain('/methodology');
   });
 });

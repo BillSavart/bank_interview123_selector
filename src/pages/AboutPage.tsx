@@ -41,7 +41,7 @@ export function AboutPage() {
         公股銀行新手村是<strong>非官方、免費</strong>的招考準備網站，提供題目練習、招考時程、歷年資料與考生經驗。
       </p>
       <p className="about-text">
-        <Link to="/methodology">資料來源與編輯方法</Link>　·　<Link to="/interview-guide">公股銀行面試準備指南</Link>
+        <Link to="/methodology">資料來源與編輯方法</Link>
       </p>
 
       <h2 className="about-h2">

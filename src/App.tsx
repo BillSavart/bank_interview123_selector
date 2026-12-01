@@ -34,7 +34,6 @@ export function App() {
         <Route path="venues" element={<VenuePage />} />
         <Route path="experience" element={<ExperiencePage />} />
         <Route path="experience/:id" element={<ExperiencePostPage />} />
-        <Route path="interview-guide" element={<ResourceGuidePage guidePath="/interview-guide" />} />
         <Route path="methodology" element={<ResourceGuidePage guidePath="/methodology" />} />
         <Route path="*" element={<LandingPage />} />
       </Route>

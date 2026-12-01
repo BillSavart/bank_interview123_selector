@@ -13,7 +13,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/scores-map': '筆試門檻',
   '/venues': '試場資訊',
   '/experience': '經驗分享',
-  '/interview-guide': '公股銀行面試準備指南',
   '/methodology': '資料來源與編輯方法',
   '/number-trainer': '大寫數字訓練器',
   '/check-game': '支票審查員',

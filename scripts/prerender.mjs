@@ -26,7 +26,6 @@ const HOME = {
 // Home is already correct in dist/index.html (the source index.html defaults),
 // so it's not regenerated here. `image` (optional) → public/og/<file>.
 const ROUTES = [
-  { path: '/interview-guide', title: '公股銀行面試準備指南', desc: '從履歷素材、自我介紹與報考動機，到情境題、客訴、銷售及四週模擬安排，建立可被追問的真實面試回答。' },
   { path: '/methodology',     title: '資料來源與編輯方法', desc: '說明本站如何整理招考公告、歷年門檻、使用者回報、試算與 AI 參考內容，以及更新與更正原則。' },
   { path: '/selector',       title: '面試題目篩選器', desc: '依考生背景排序 123 題公股銀行常見口試題，附答題方向與示範回答。' },
   { path: '/calendar',       title: '招考行事曆',     desc: '八大公股銀行報名、筆試、面試與放榜日期，一頁掌握。',     image: { file: 'calendar.jpg',   w: 1200, h: 938 } },
@@ -46,7 +45,6 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 const NAV_LINKS = [
   ['/', '首頁'],
-  ['/interview-guide', '面試指南'],
   ['/selector', '面試題目'],
   ['/calendar', '招考行事曆'],
   ['/scores-map', '筆試門檻'],
