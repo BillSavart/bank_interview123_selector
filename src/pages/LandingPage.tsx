@@ -6,7 +6,6 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardList,
-  FileText,
   MapPin,
   MapPinned,
   Sparkles,
@@ -50,12 +49,6 @@ const features = [
     icon: BookOpen,
     title: '經驗分享',
     desc: '參考其他前輩的考試與工作經驗，還能在文章底下留言一起討論。',
-  },
-  {
-    to: '/official-doc-practice',
-    icon: FileText,
-    title: '公文練習器',
-    desc: '練習公股銀行考古題中的簽與函，直接在公文稿上作答，並可對照 AI 參考答案。',
   },
 ];
 

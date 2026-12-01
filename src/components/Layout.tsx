@@ -12,7 +12,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/calendar': '招考行事曆',
   '/scores-map': '筆試門檻',
   '/venues': '試場資訊',
-  '/official-doc-practice': '公文練習器',
   '/experience': '經驗分享',
   '/interview-guide': '公股銀行面試準備指南',
   '/methodology': '資料來源與編輯方法',

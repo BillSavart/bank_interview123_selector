@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, Download, Mail, Menu, X } from 'lucide-react';
 
-// 考試相關的三個功能收進「考試專區」下拉，navbar 才不會太長。
+// 考試相關功能收進「考試專區」下拉。
 const examItems = [
   { to: '/interview-guide', label: '面試準備指南' },
   { to: '/selector', label: '面試題目篩選' },
   { to: '/calendar', label: '招考行事曆' },
   { to: '/scores-map', label: '筆試門檻' },
   { to: '/venues', label: '試場資訊' },
-  { to: '/official-doc-practice', label: '公文練習器' },
 ];
 
 // 經驗分享與年薪計算機維持單一連結。

@@ -73,23 +73,11 @@
 	# Known public pages have a generated dist/<route>/index.html containing a
 	# crawlable HTML fallback. Restricting the matcher prevents arbitrary paths
 	# from returning a 200 homepage shell (soft 404).
-	@publicpage path / /interview-guide /interview-guide/ /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /venues /venues/ /official-doc-practice /official-doc-practice/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
+	@publicpage path / /interview-guide /interview-guide/ /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /venues /venues/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
 	handle @publicpage {
 		root * /srv
 		try_files {path} {path}/index.html /index.html
 		header Cache-Control "no-cache"
-		file_server
-	}
-
-	# These three direct practice links are real client routes. They intentionally
-	# canonicalize to the main practice page until full per-question rendering is
-	# added; other IDs fall through to a real 404.
-	@officialdocquestion path /official-doc-practice/sign-001 /official-doc-practice/sign-001/ /official-doc-practice/bot-001 /official-doc-practice/bot-001/ /official-doc-practice/bot-002 /official-doc-practice/bot-002/
-	handle @officialdocquestion {
-		root * /srv
-		try_files /official-doc-practice/index.html
-		header Cache-Control "no-cache"
-		header X-Robots-Tag "noindex, follow"
 		file_server
 	}
 
