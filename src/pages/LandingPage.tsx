@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Banknote,
   BookOpen,
+  Calculator,
   CalendarDays,
   ClipboardList,
   MapPin,
@@ -42,6 +43,12 @@ const features = [
     icon: BookOpen,
     title: '經驗分享',
     desc: '參考其他前輩的考試與工作經驗，還能在文章底下留言一起討論。',
+  },
+  {
+    to: '/salary',
+    icon: Calculator,
+    title: '年薪計算機',
+    desc: '設定年資 1～30 年，試算累計薪資、當年年薪與平均月領。',
   },
 ];
 
