@@ -1,6 +1,6 @@
 // Post-build prerender: emit a per-route dist/<route>/index.html whose <head>
 // carries that page's title + Open Graph/Twitter meta and whose #root contains
-// a concise, visible HTML version of the page's purpose and editorial guide.
+// a visible summary of the page or the full text of a standalone resource.
 // React replaces this fallback when JavaScript loads, while crawlers and users
 // without JavaScript can still understand the page. Caddy serves these files
 // directly instead of treating every route as the homepage shell.
@@ -15,7 +15,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 const BASE = 'https://bank-interview-advisor.com';
 const SITE = '公股銀行新手村';
-const PAGE_GUIDES = JSON.parse(await readFile(join(ROOT, 'src/data/page-guides.json'), 'utf8'));
 const RESOURCE_GUIDES = JSON.parse(await readFile(join(ROOT, 'src/data/resource-guides.json'), 'utf8'));
 
 const HOME = {
@@ -58,44 +57,6 @@ const NAV_LINKS = [
   ['/methodology', '資料方法'],
 ];
 
-function renderGuide(path) {
-  const guide = PAGE_GUIDES[path];
-  if (!guide) return '';
-
-  const sections = guide.sections
-    .map((section) => {
-      const paragraphs = (section.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('\n');
-      const bullets = section.bullets?.length
-        ? `<ul>${section.bullets.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`
-        : '';
-      return `<section class="page-guide-section">
-<h3>${esc(section.heading)}</h3>
-${paragraphs}
-${bullets}
-</section>`;
-    })
-    .join('\n');
-
-  const related = guide.related?.length
-    ? `<nav class="page-guide-related" aria-label="延伸閱讀"><strong>延伸閱讀</strong>${guide.related
-        .map((item) => `<a href="${esc(item.to)}">${esc(item.label)}</a>`)
-        .join('')}</nav>`
-    : '';
-
-  return `<section class="page-guide" aria-labelledby="page-guide-title">
-<div class="container py-5">
-<div class="page-guide-card">
-<div class="page-guide-eyebrow">${esc(guide.eyebrow)}</div>
-<h2 id="page-guide-title" class="page-guide-title">${esc(guide.heading)}</h2>
-<p class="page-guide-intro">${esc(guide.intro)}</p>
-<div class="page-guide-grid">${sections}</div>
-<p class="page-guide-meta">內容整理：公股銀行新手村編輯　·　方法說明更新：${esc(guide.reviewed)}</p>
-${related}
-</div>
-</div>
-</section>`;
-}
-
 function renderResourceGuide(path) {
   const guide = RESOURCE_GUIDES[path];
   if (!guide) return '';
@@ -131,11 +92,9 @@ function renderFallback(route) {
   return `<header class="container py-3"><nav aria-label="主要導覽">${nav}</nav></header>
 <main class="site-main">
 ${resourceGuide || `<article class="container py-4">
-<p class="interview-kicker">公股銀行招考準備</p>
 <h1 class="display-title mb-3">${esc(route.title)}</h1>
 <p class="page-intro">${esc(route.desc)}</p>
-</article>
-${renderGuide(route.path)}`}
+</article>`}
 </main>
 <footer class="site-footer">
 <span>公股銀行新手村為非官方學習工具，正式資訊請以各招考單位公告為準。</span>

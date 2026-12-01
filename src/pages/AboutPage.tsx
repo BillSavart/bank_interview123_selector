@@ -10,7 +10,6 @@ import {
   CalendarDays,
   MapPinned,
   MapPin,
-  MessageSquare,
   Mail,
 } from 'lucide-react';
 
@@ -40,32 +39,15 @@ export function AboutPage() {
       </div>
       <h1 className="display-title mb-3">公股銀行新手村</h1>
       <p className="page-intro">
-        公股銀行新手村是一個<strong>非官方</strong>的公股銀行招考準備工具。準備八大公股行庫招考時，
-        題目、時程、筆試門檻與上榜心得往往散落在各個論壇與社群；我們把這些整理、結構化成一個地方，
-        讓新手用最短的時間抓到準備方向。
+        公股銀行新手村是<strong>非官方、免費</strong>的招考準備網站，提供題目練習、招考時程、歷年資料與考生經驗。
       </p>
       <p className="about-text">
-        這裡集合了面試題目篩選、招考行事曆、筆試門檻地圖、試場資訊、公文練習器、經驗分享、年薪計算機與練習小遊戲，全部免費使用。
-        本站與任何銀行、招考單位或補習班皆無關，不販售課程、不代辦報名；所有內容整理自公開資源，僅供準備方向參考。
-      </p>
-      <p className="about-text">
-        想了解不同資料的來源、更新與更正方式，可閱讀<Link to="/methodology">資料來源與編輯方法</Link>；
-        第一次準備口試，也可以先從<Link to="/interview-guide">公股銀行面試準備指南</Link>開始。
-      </p>
-
-      <h2 className="about-h2">
-        <MessageSquare size={18} /> 條款與免責
-      </h2>
-      <p className="about-text">
-        本站為非官方學習工具，所有內容僅供準備方向參考，招考資訊請以各單位正式公告為準。
-        使用本站前，請一併閱讀 <Link to="/terms">服務條款</Link>、
-        <Link to="/disclaimer">免責聲明</Link> 與 <Link to="/privacy">隱私權政策</Link>。
+        <Link to="/methodology">資料來源與編輯方法</Link>　·　<Link to="/interview-guide">公股銀行面試準備指南</Link>
       </p>
 
       <h2 className="about-h2">
         <BookOpen size={18} /> 各功能使用說明
       </h2>
-      <p className="about-text">本站各項工具的操作方式如下。</p>
 
       <h2 className="about-h2">
         <SlidersHorizontal size={18} /> 面試題目篩選

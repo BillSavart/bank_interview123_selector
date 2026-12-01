@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import { NavBar } from './NavBar';
-import { PageGuide } from './PageGuide';
 import { VoterVerification } from './VoterVerification';
 
 const SITE_NAME = '公股銀行新手村';
@@ -48,7 +47,6 @@ export function Layout() {
       <VoterVerification />
       <main className="site-main">
         <Outlet />
-        <PageGuide />
       </main>
       {showFooter && (
         <footer className="site-footer">
