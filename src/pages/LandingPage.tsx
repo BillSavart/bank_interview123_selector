@@ -53,9 +53,9 @@ const features = [
 ];
 
 const steps = [
-  { n: '1', title: '填考生條件', desc: '輸入年齡、年資、是否應屆、銀行與銷售經驗。' },
-  { n: '2', title: '看推薦題目', desc: '系統依條件排序最該優先練的題目並附示範回答。' },
-  { n: '3', title: '排好準備節奏', desc: '搭配行事曆、筆試門檻與經驗分享，規劃整個備考期。' },
+  { n: '1', title: '挑一場面試', desc: '選擇銀行與參考場次，或從 123 題中篩出自己的弱題。' },
+  { n: '2', title: '建立練習空間', desc: '決定題數和面試模式，複製指令，貼到自己的 Muse。' },
+  { n: '3', title: '回答與重練', desc: '在 Muse 回答考官追問，依照回饋重練需要補強的題目。' },
 ];
 
 export function LandingPage() {
@@ -72,17 +72,16 @@ export function LandingPage() {
               公股銀行新手村
             </h1>
             <p className="hero-copy mb-4">
-              從面試口試題、招考時程、筆試門檻到上榜心得，把準備公股銀行招考會用到的工具集中在一個地方。
-              先填你的考生條件，馬上知道該優先練哪些題。
+              從考生回報和 123 題口試題庫挑出練習題，帶到自己的 Muse Space，練習面對考官的下一句追問。
               <span className="hero-credit">Credit: 公股銀行招考討論區 Jack/聯合哥</span>
             </p>
             <div className="landing-cta">
-              <Link to="/selector" className="landing-cta-primary">
-                開始篩選題目
+              <Link to="/muse" className="landing-cta-primary">
+                用 Muse 模擬面試
                 <ArrowRight size={18} />
               </Link>
-              <Link to="/calendar" className="landing-cta-ghost">
-                查看招考行事曆
+              <Link to="/selector" className="landing-cta-ghost">
+                篩選面試題目
               </Link>
             </div>
           </div>
@@ -123,7 +122,7 @@ export function LandingPage() {
       <section className="landing-steps-band">
         <div className="container py-5">
           <div className="landing-section-head">
-            <h2 className="landing-section-title">三步開始準備</h2>
+            <h2 className="landing-section-title">三步開始模擬面試</h2>
           </div>
           <div className="landing-steps">
             {steps.map((s) => (
@@ -137,8 +136,8 @@ export function LandingPage() {
             ))}
           </div>
           <div className="landing-steps-cta">
-            <Link to="/selector" className="landing-cta-primary">
-              立即開始篩選題目
+            <Link to="/muse" className="landing-cta-primary">
+              選擇面試題組
               <ArrowRight size={18} />
             </Link>
           </div>

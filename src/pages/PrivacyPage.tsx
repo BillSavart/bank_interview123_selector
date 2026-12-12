@@ -3,7 +3,7 @@ import { ShieldCheck, Database, Cookie, Megaphone, Settings, Mail } from 'lucide
 
 // 隱私權政策最後修訂日期（手動維護——只有在政策內容變動時才更新，
 // 不要綁 build 時間，否則每次部署都會誤顯示成「政策已更新」）。
-const LAST_UPDATED = '2026 年 11 月 14 日';
+const LAST_UPDATED = '2026 年 12 月 12 日';
 const CONTACT_FORM = 'https://forms.gle/2Yw4mvY91sj1uKcU8';
 
 export function PrivacyPage() {
@@ -49,6 +49,10 @@ export function PrivacyPage() {
       </h2>
       <p className="about-text">本站使用以下第三方服務，各服務皆有其自身的隱私權政策：</p>
       <ul className="about-list">
+        <li>
+          <strong>Muse 模擬面試（自行選用）</strong>的指令在瀏覽器產生，只含選定的題組、模式與練習說明。
+          本站不會自動傳送指令或考生條件，也不接收你的模擬面試回答。你自行貼到 Muse 的內容由該服務處理。
+        </li>
         <li>
           <strong>Google Analytics</strong>（網站流量分析）。
         </li>

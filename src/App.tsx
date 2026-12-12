@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { LandingPage } from './pages/LandingPage';
 import { SelectorPage } from './pages/SelectorPage';
+import { MusePage } from './pages/MusePage';
 import { AboutPage } from './pages/AboutPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
@@ -22,6 +23,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<LandingPage />} />
         <Route path="selector" element={<SelectorPage />} />
+        <Route path="muse" element={<MusePage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="terms" element={<TermsPage />} />
