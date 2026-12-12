@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { publicFeatures } from '../data/publicFeatures';
 import {
   Banknote,
   BookOpen,
@@ -38,7 +39,7 @@ export function AboutPage() {
       </div>
       <h1 className="display-title mb-3">公股銀行新手村</h1>
       <p className="page-intro">
-        公股銀行新手村是<strong>非官方、免費</strong>的招考準備網站，提供題目練習、招考時程、歷年資料與考生經驗。
+        公股銀行新手村是<strong>非官方、免費</strong>的招考準備網站，提供題目練習、招考時程、歷年門檻與試場資訊。
       </p>
       <p className="about-text">
         <Link to="/methodology">資料來源與編輯方法</Link>
@@ -102,47 +103,55 @@ export function AboutPage() {
         <li>面試題目會因面試官、考生背景與當下情況而異，僅供準備方向參考，不代表你會被問到相同題目；缺考等數據亦以考生回報為準，可能與官方公告有出入。</li>
       </ol>
 
-      <h2 className="about-h2">
-        <Calculator size={18} /> 年薪計算機
-      </h2>
-      <p className="about-text">
-        <Link to="/salary">年薪計算機</Link>依公股銀行的職等、調薪與升等機制，試算年資 1～30 年的年薪。
-      </p>
-      <ol className="about-list">
-        <li>拉動「年資」拉桿（1～30 年），即可看到這段期間的總薪資、當年年薪與平均月領。</li>
-        <li>
-          月薪以五等 40,900 元起、每年調薪 2%，並依升等時程（五→六、六→七各 2 年，七→八 3 年，八→九 6 年）逐步晉等，九等自第 14 年起。
-        </li>
-        <li>
-          年薪含 12 個月本薪、獎金 4 個月、加班費（時薪＝月薪÷30÷8，每月加班 12 小時，無條件捨去）與行儲利息；第一年因新人考績多為乙等，獎金以 4 個月打八折計。
-        </li>
-        <li>所有數字皆為固定公式試算的估計值，僅供參考，實際以任職銀行規定為準。</li>
-      </ol>
+      {publicFeatures.salary && (
+        <>
+          <h2 className="about-h2">
+            <Calculator size={18} /> 年薪計算機
+          </h2>
+          <p className="about-text">
+            <Link to="/salary">年薪計算機</Link>依公股銀行的職等、調薪與升等機制，試算年資 1～30 年的年薪。
+          </p>
+          <ol className="about-list">
+            <li>拉動「年資」拉桿（1～30 年），即可看到這段期間的總薪資、當年年薪與平均月領。</li>
+            <li>
+              月薪以五等 40,900 元起、每年調薪 2%，並依升等時程（五→六、六→七各 2 年，七→八 3 年，八→九 6 年）逐步晉等，九等自第 14 年起。
+            </li>
+            <li>
+              年薪含 12 個月本薪、獎金 4 個月、加班費（時薪＝月薪÷30÷8，每月加班 12 小時，無條件捨去）與行儲利息；第一年因新人考績多為乙等，獎金以 4 個月打八折計。
+            </li>
+            <li>所有數字皆為固定公式試算的估計值，僅供參考，實際以任職銀行規定為準。</li>
+          </ol>
+        </>
+      )}
 
-      <h2 className="about-h2">
-        <Hash size={18} /> 大寫數字訓練器
-      </h2>
-      <p className="about-text">
-        <Link to="/number-trainer">大寫數字訓練器</Link>練習把國字大寫金額快速轉成阿拉伯數字。
-      </p>
-      <ol className="about-list">
-        <li>共 12 題，每題限時 10 秒，把大寫金額填回阿拉伯數字。</li>
-        <li>前 6 題是方格題：對齊「億仟佰拾萬仟佰拾元」表頭，✗ 代表該位是 0。</li>
-        <li>後 6 題是支票寫法：整串大寫金額（如「貳拾捌萬零參佰元整」）。</li>
-        <li>計分與排行榜方式同支票審查員，答得越快越高分。</li>
-      </ol>
+      {publicFeatures.games && (
+        <>
+          <h2 className="about-h2">
+            <Hash size={18} /> 大寫數字訓練器
+          </h2>
+          <p className="about-text">
+            <Link to="/number-trainer">大寫數字訓練器</Link>練習把國字大寫金額快速轉成阿拉伯數字。
+          </p>
+          <ol className="about-list">
+            <li>共 12 題，每題限時 10 秒，把大寫金額填回阿拉伯數字。</li>
+            <li>前 6 題是方格題：對齊「億仟佰拾萬仟佰拾元」表頭，✗ 代表該位是 0。</li>
+            <li>後 6 題是支票寫法：整串大寫金額（如「貳拾捌萬零參佰元整」）。</li>
+            <li>計分與排行榜方式同支票審查員，答得越快越高分。</li>
+          </ol>
 
-      <h2 className="about-h2">
-        <ClipboardCheck size={18} /> 支票審查員
-      </h2>
-      <p className="about-text">
-        <Link to="/check-game">支票審查員</Link>是一款限時小遊戲：看一張支票圖片，判斷它「可以」或「不可以」受理。
-      </p>
-      <ol className="about-list">
-        <li>輸入暱稱後開始，每題限時 15 秒。</li>
-        <li>答對得分，作答越快分數越高；答錯或逾時不得分。每題會附上正解說明。</li>
-        <li>結束後成績會上傳排行榜，看看你排第幾名。</li>
-      </ol>
+          <h2 className="about-h2">
+            <ClipboardCheck size={18} /> 支票審查員
+          </h2>
+          <p className="about-text">
+            <Link to="/check-game">支票審查員</Link>是一款限時小遊戲：看一張支票圖片，判斷它「可以」或「不可以」受理。
+          </p>
+          <ol className="about-list">
+            <li>輸入暱稱後開始，每題限時 15 秒。</li>
+            <li>答對得分，作答越快分數越高；答錯或逾時不得分。每題會附上正解說明。</li>
+            <li>結束後成績會上傳排行榜，看看你排第幾名。</li>
+          </ol>
+        </>
+      )}
 
       <h2 className="about-h2">
         <Mail size={18} /> 聯絡我們

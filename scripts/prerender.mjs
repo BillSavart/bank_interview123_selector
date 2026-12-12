@@ -7,7 +7,8 @@
 //
 // Only the map and calendar pages carry a share image (public/og/*.jpg);
 // the rest get title + description text only, no thumbnail.
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { appendFile, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { isPublicPathEnabled, publicFeatures } from '../src/data/publicFeatures.ts';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,13 +23,13 @@ const interviewData = JSON.parse(await readFile(join(DIST, DATA_PATH), 'utf8'));
 const HOME = {
   path: '/',
   title: '公股銀行招考一站式準備',
-  desc: '公股銀行招考一站式準備：面試口試題篩選、招考行事曆、筆試門檻地圖與上榜經驗分享，集中在一個地方。',
+  desc: '公股銀行招考一站式準備，提供面試題目篩選、招考行事曆、筆試門檻地圖與試場資訊。',
 };
 
 // Home is already correct in dist/index.html (the source index.html defaults),
 // so it's not regenerated here. `image` (optional) → public/og/<file>.
 const ROUTES = [
-  { path: '/methodology',     title: '資料來源與編輯方法', desc: '說明本站如何整理招考公告、歷年門檻、使用者回報、試算與 AI 參考內容，以及更新與更正原則。' },
+  { path: '/methodology',     title: '資料來源與編輯方法', desc: '說明本站如何整理招考公告、歷年門檻、使用者回報、題目排序與 AI 參考內容，以及更新與更正原則。' },
   { path: '/selector',       title: '面試題目篩選器', desc: '依考生背景排序 123 題公股銀行常見口試題，附答題方向與示範回答。' },
   { path: '/calendar',       title: '招考行事曆',     desc: '八大公股銀行報名、筆試、面試與放榜日期，一頁掌握。',     image: { file: 'calendar.jpg',   w: 1200, h: 938 } },
   { path: '/scores-map',     title: '筆試門檻',       desc: '以台灣地圖呈現八大公股行庫歷年各考區的筆試錄取分數。', image: { file: 'scores-map.jpg', w: 1200, h: 1200 } },
@@ -37,11 +38,11 @@ const ROUTES = [
   { path: '/salary',         title: '年薪計算機',     desc: '設定 1～30 年年資，試算公股銀行的總薪資、當年年薪與平均月領，含每年調薪 2% 與升等機制說明。' },
   { path: '/number-trainer', title: '大寫數字訓練器', desc: '練習壹貳參…金融大寫數字，銀行櫃檯與支票必備技能。' },
   { path: '/check-game',     title: '支票審查員',     desc: '模擬支票審查小遊戲，練習辨識票據填寫錯誤。' },
-  { path: '/about',          title: '關於我們',       desc: '公股銀行新手村是非官方的公股銀行招考準備工具，集中題目、行事曆、門檻與心得；附各功能使用說明。' },
+  { path: '/about',          title: '關於我們',       desc: '公股銀行新手村是非官方的公股銀行招考準備工具，集中題目、行事曆、門檻與試場資訊；附各功能使用說明。' },
   { path: '/privacy',        title: '隱私權政策',     desc: '公股銀行新手村的隱私權政策：資料收集、Cookie、第三方服務（Google Analytics／AdSense）與你的選擇。', indexable: false },
   { path: '/terms',          title: '服務條款',       desc: '公股銀行新手村的服務條款：服務說明、使用規範、投稿與留言規則、智慧財產權與責任限制。', indexable: false },
   { path: '/disclaimer',     title: '免責聲明',       desc: '公股銀行新手村為非官方學習工具，內容僅供參考；招考資訊以各單位正式公告為準，不保證錄取。', indexable: false },
-];
+].filter(({ path }) => isPublicPathEnabled(path));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -53,7 +54,7 @@ const NAV_LINKS = [
   ['/venues', '試場資訊'],
   ['/experience', '經驗分享'],
   ['/methodology', '資料方法'],
-];
+].filter(([path]) => isPublicPathEnabled(path));
 
 function renderResourceGuide(path) {
   const guide = RESOURCE_GUIDES[path];
@@ -151,6 +152,12 @@ function setRobots(html, value) {
 }
 
 const template = await readFile(join(DIST, 'index.html'), 'utf8');
+
+// Only change the generated site. Keep the original game assets in public/.
+if (!publicFeatures.games) await rm(join(DIST, 'checkgame'), { recursive: true, force: true });
+if (publicFeatures.experience) {
+  await appendFile(join(DIST, 'robots.txt'), `Sitemap: ${BASE}/api/sitemap-posts.xml\n`);
+}
 
 // Vite's homepage output also starts as an empty SPA shell. Give it the same
 // crawlable, visible fallback as the other public routes.

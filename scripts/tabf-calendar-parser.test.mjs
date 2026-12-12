@@ -234,6 +234,25 @@ describe('tabf-calendar-parser', () => {
     ]);
   });
 
+  it('keeps all published dates and uses the earliest date even if tracks appear out of order', () => {
+    const ev = parseSchedulePdfData({
+      tables: [[
+        ['第一試：筆試', '試題與解答公告', '115 年 11 月 5 日 14:00、115 年 11 月 3 日 10:00'],
+        ['筆試成績查詢', '115 年 11 月 8 日、115 年 11 月 9 日'],
+        ['第二試：口試', '口試日期', '115 年 11 月 20 日晚上、115 年 11 月 19 日上午'],
+        ['甄試結果查詢', '115 年 11 月 30 日、115 年 11 月 28 日'],
+      ]],
+      title: '多類組招考', url: 'https://svc.tabf.org.tw/example/', slug: 'example',
+    });
+    expect(ev).toMatchObject({
+      answerKey: '2026-11-03 10:00', writtenResult: '2026-11-08',
+      interview: '2026-11-19', finalResult: '2026-11-28',
+    });
+    for (const kind of ['answerKey', 'writtenResult', 'interview', 'final']) {
+      expect(ev.scheduleDetails.filter((item) => item.kind === kind)).toHaveLength(2);
+    }
+  });
+
   it('keeps upload deadlines, phase results, and eligibility for published interviews and tests', () => {
     const ev = parseSchedulePdfData({
       tables: [[

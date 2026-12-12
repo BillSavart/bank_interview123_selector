@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import { publicFeatures } from './data/publicFeatures';
 import { Layout } from './components/Layout';
 import { LandingPage } from './pages/LandingPage';
 import { SelectorPage } from './pages/SelectorPage';
@@ -26,14 +27,14 @@ export function App() {
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="terms" element={<TermsPage />} />
         <Route path="disclaimer" element={<DisclaimerPage />} />
-        <Route path="check-game" element={<CheckGamePage />} />
-        <Route path="number-trainer" element={<NumberTrainerPage />} />
-        <Route path="salary" element={<SalaryCalculatorPage />} />
+        {publicFeatures.games && <Route path="check-game" element={<CheckGamePage />} />}
+        {publicFeatures.games && <Route path="number-trainer" element={<NumberTrainerPage />} />}
+        {publicFeatures.salary && <Route path="salary" element={<SalaryCalculatorPage />} />}
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="scores-map" element={<MapPage />} />
         <Route path="venues" element={<VenuePage />} />
-        <Route path="experience" element={<ExperiencePage />} />
-        <Route path="experience/:id" element={<ExperiencePostPage />} />
+        {publicFeatures.experience && <Route path="experience" element={<ExperiencePage />} />}
+        {publicFeatures.experience && <Route path="experience/:id" element={<ExperiencePostPage />} />}
         <Route path="methodology" element={<ResourceGuidePage guidePath="/methodology" />} />
         <Route path="*" element={<LandingPage />} />
       </Route>

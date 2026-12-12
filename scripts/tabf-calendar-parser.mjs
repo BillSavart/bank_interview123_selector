@@ -1,5 +1,6 @@
 // Pure HTML + PDF schedule parsers for 台灣金融研訓院 (TABF) 受託甄試專區.
 // Kept side-effect-free so Vitest can verify all parsing rules without network.
+import { applyScheduleDates } from '../server/calendar-schedule.mjs';
 
 const TABF_ORIGIN = 'https://svc.tabf.org.tw';
 
@@ -462,6 +463,9 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
     )) return;
     event.scheduleDetails.push({ kind, label, start, end, period });
   };
+  const addDates = (kind, dates, label = '') => {
+    for (const { start, period } of dates) addDetail(kind, start, { label, period });
+  };
 
   const notes = [];
   const addNote = (entry) => {
@@ -527,9 +531,6 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
             ? [dates[dates.length - 1]]
             : [];
 
-        event.signupStart = sortedStarts[0];
-        if (sortedEnds.length) event.signupEnd = sortedEnds[sortedEnds.length - 1];
-
         const uniqueRanges = new Set(trackRanges.map((t) => `${t.start}~${t.end}`));
         if (uniqueRanges.size >= 2) {
           for (const { track, start, end } of trackRanges) {
@@ -537,7 +538,7 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
             addDetail('signup', start, { label: `${name}報名`, end });
           }
         } else {
-          addDetail('signup', event.signupStart, { end: event.signupEnd });
+          addDetail('signup', sortedStarts[0], { end: sortedEnds.at(-1) || '' });
         }
       }
       continue;
@@ -545,11 +546,7 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
 
     // 2. 試題與選擇題解答公告
     if (/試題.*解答|選擇題解答/.test(label) && !/疑義/.test(label)) {
-      const dates = extractDateTimes(stitchTimeCells(nonPlaceholder));
-      if (dates[0] && !event.answerKey) {
-        event.answerKey = dates[0];
-        addDetail('answerKey', dates[0]);
-      }
+      addDates('answerKey', extractScheduleDates(stitchTimeCells(nonPlaceholder)));
       continue;
     }
 
@@ -599,8 +596,7 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
       /筆試日期/.test(label) ||
       (stage.num === 1 && !stage.isReviewOnly && !stage.isInterview && /^(?:測驗日期|考試日期|第一試日期)$/.test(label))
     ) {
-      if (dates[0] && !event.writtenExam) event.writtenExam = dates[0];
-      for (const { start, period } of sittings) addDetail('written', start, { period });
+      addDates('written', sittings);
       continue;
     }
 
@@ -614,14 +610,8 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
     if (isInterviewRow) {
       const kind = isThirdStageInterview ? 'interview2' : 'interview';
       const interviewLabel = stage.desc.includes('體能') ? '口試／體能測驗' : '';
-      for (const { start, period } of sittings) addDetail(kind, start, { period, label: interviewLabel });
-      if (isThirdStageInterview) {
-        if (dates[0] && !event.interview2) event.interview2 = dates[0];
-        else if (vague) addPrefixedNote('二面', vague);
-      } else {
-        if (dates[0] && !event.interview) event.interview = dates[0];
-        else if (vague) addPrefixedNote('面試', vague);
-      }
+      addDates(kind, sittings, interviewLabel);
+      if (vague) addPrefixedNote(isThirdStageInterview ? '二面' : '面試', vague);
       continue;
     }
 
@@ -633,14 +623,9 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
     ) {
       const isWrittenResult = (stage.hasWritten || /筆試|測驗/.test(label)) && (hasAnyWrittenStage || /筆試/.test(label));
       if (isWrittenResult) {
-        if (dates[0] && !event.writtenResult) {
-          event.writtenResult = dates[0];
-          addDetail('writtenResult', dates[0], {
-            label: /書面審查|書審/.test(label) ? '書審／筆試結果' : '',
-          });
-        }
+        addDates('writtenResult', sittings, /書面審查|書審/.test(label) ? '書審／筆試結果' : '');
       } else if (dates[0]) {
-        addDetail('stageResult', dates[0], { label: row.rawLabel.replace(/\s+/g, '') });
+        addDates('stageResult', sittings, row.rawLabel.replace(/\s+/g, ''));
       } else if (vague) {
         addPrefixedNote(row.rawLabel.replace(/\s+/g, ''), vague);
       }
@@ -649,17 +634,15 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
 
     // 8. 放榜 / 最終錄取名單公告
     if (hasThirdStage && stage.num === 2 && /口試成績/.test(label) && dates[0]) {
-      addDetail('interviewResult', dates[0], { label: '第二階段口試成績（三階段類組）' });
+      addDates('interviewResult', sittings, '第二階段口試成績（三階段類組）');
       if (/甄試結果|甄選結果|錄取名單/.test(label)) {
-        event.finalResult = dates[0];
-        addDetail('final', dates[0], { label: '甄選結果（兩階段類組）' });
+        addDates('final', sittings, '甄選結果（兩階段類組）');
       }
       continue;
     }
     if (/錄取名單|榜示|甄試結果|甄選結果|放榜|最終結果/.test(label) || (stage.num >= 2 && /(?:結果|成績)/.test(label))) {
       if (dates[0]) {
-        event.finalResult = dates[0];
-        addDetail('final', dates[0]);
+        addDates('final', sittings);
       } else if (vague) addPrefixedNote('錄取結果', vague);
       continue;
     }
@@ -669,6 +652,7 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
     event.note = notes.join('；').slice(0, 280);
   }
 
+  applyScheduleDates(event, event.scheduleDetails);
   return event;
 }
 

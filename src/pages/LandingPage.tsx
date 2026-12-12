@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { isPublicPathEnabled } from '../data/publicFeatures';
 import {
   ArrowRight,
   Banknote,
@@ -17,7 +18,7 @@ const features = [
     to: '/selector',
     icon: ClipboardList,
     title: '面試題目篩選',
-    desc: '依年齡、年資、銀行與銷售經驗幫助篩選 123 題常見口試題，每題可展開答題方向與示範回答。',
+    desc: '依考生背景篩選 123 題常見口試題，查看答題方向與示範回答。',
     accent: true,
   },
   {
@@ -36,7 +37,7 @@ const features = [
     to: '/venues',
     icon: MapPin,
     title: '試場資訊',
-    desc: '常用考場地圖（含最近捷運站），加上各家招考的筆試缺考統計與面試考題，依試場彙整。',
+    desc: '查看考場交通、筆試缺考統計，以及考生回報的各試場面試題目。',
   },
   {
     to: '/experience',
@@ -50,12 +51,12 @@ const features = [
     title: '年薪計算機',
     desc: '設定年資 1～30 年，試算累計薪資、當年年薪與平均月領。',
   },
-];
+].filter((item) => isPublicPathEnabled(item.to));
 
 const steps = [
   { n: '1', title: '填考生條件', desc: '輸入年齡、年資、是否應屆、銀行與銷售經驗。' },
   { n: '2', title: '看推薦題目', desc: '系統依條件排序最該優先練的題目並附示範回答。' },
-  { n: '3', title: '排好準備節奏', desc: '搭配行事曆、筆試門檻與經驗分享，規劃整個備考期。' },
+  { n: '3', title: '排好準備節奏', desc: '搭配行事曆、筆試門檻與試場資訊，規劃整個備考期。' },
 ];
 
 export function LandingPage() {
@@ -72,8 +73,9 @@ export function LandingPage() {
               公股銀行新手村
             </h1>
             <p className="hero-copy mb-4">
-              從面試口試題、招考時程、筆試門檻到上榜心得，把準備公股銀行招考會用到的工具集中在一個地方。
-              先填你的考生條件，馬上知道該優先練哪些題。
+              填入你的背景，從 123 題口試題中找出優先練習的題目。
+              <br />
+              查詢招考日期、各考區筆試門檻與歷屆試場回報。
               <span className="hero-credit">Credit: 公股銀行招考討論區 Jack/聯合哥</span>
             </p>
             <div className="landing-cta">
@@ -96,7 +98,9 @@ export function LandingPage() {
               <Sparkles size={16} />
               這個網站能幫你什麼
             </div>
-            <h2 className="landing-section-title">準備公股銀行招考，需要的都在這</h2>
+            <h2 className="landing-section-title">
+              <span>準備公股銀行招考，</span><span>需要的都在這</span>
+            </h2>
           </div>
 
           <div className="landing-grid">

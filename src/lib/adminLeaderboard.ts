@@ -13,7 +13,8 @@ export const LEADERBOARD_GAMES: Array<{ slug: string; label: string }> = [
 ];
 
 export async function fetchLeaderboard(game: string): Promise<LeaderboardEntry[]> {
-  const res = await fetch(`/api/${game}/leaderboard`, { headers: { Accept: 'application/json' } });
+  const res = await adminFetch(`/api/admin/${game}/leaderboard`);
+  if (res.status === 401) throw new Error('unauthorized');
   if (!res.ok) throw new Error('leaderboard fetch failed');
   const payload = (await res.json()) as { leaderboard?: LeaderboardEntry[] };
   return payload.leaderboard || [];

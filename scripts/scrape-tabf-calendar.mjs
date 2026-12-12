@@ -9,6 +9,7 @@ import { execFile } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { PDFParse } from 'pdf-parse';
+import { calendarTimeZone } from '../server/calendar-schedule.mjs';
 import {
   hasAnyCalendarDate,
   parseExamListingHtml,
@@ -134,7 +135,7 @@ async function main() {
       }
       events.push(event);
       console.error(
-        `[tabf-scraper] ok ${card.slug}: ${event.org} | 報名 ${event.signupStart || '-'}~${event.signupEnd || '-'} | 筆試 ${event.writtenExam || '-'} | 面試 ${event.interview || '-'} | 放榜 ${event.finalResult || '-'}`,
+        `[tabf-scraper] ok ${card.slug}: ${event.org} | 報名 ${event.signupStart || '-'}~${event.signupEnd || '-'} | 筆試首日 ${event.writtenExam || '-'} | 面試首日 ${event.interview || '-'} | 放榜首日 ${event.finalResult || '-'} | 時程明細 ${event.scheduleDetails.length} 筆`,
       );
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -152,6 +153,7 @@ async function main() {
 
   const payload = {
     source: 'tabf',
+    timeZone: calendarTimeZone,
     scrapedAt: new Date().toISOString(),
     events,
   };

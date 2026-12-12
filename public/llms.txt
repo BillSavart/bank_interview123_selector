@@ -1,10 +1,54 @@
 # 公股銀行新手村
 
-> 台灣公股銀行招考準備資料。面試回報來自考生，僅供個人練習參考。
+> 台灣公股銀行招考的非官方資料來源。報名、資格、日期和試場請以主辦單位最新公告與准考證為準。考生回報只代表個別場次。
 
-## 面試資料
+## 招考行事曆
 
-- [完整口試題庫與面試回報（JSON）](https://bank-interview-advisor.com/data/interviews.v1.json) 包含 questions（原題、分類、標籤、難度與答題重點）、reports（各銀行面試回報）、sessions 與 core（延伸練習題）。
+- [招考行事曆 API（GET /api/calendar）](https://bank-interview-advisor.com/api/calendar)
+- [行事曆頁面](https://bank-interview-advisor.com/calendar)
+
+更新頻率：每天台北時間 09:30、18:30 排程偵測金研院的新招考。站方同步或人工修訂後才更新 API。偵測時間不等於資料發布時間。
+
+回應為 JSON 物件。timeZone 固定為 Asia/Taipei（UTC+08:00）。updatedAt 是本次 events 中最新的更新時間，無可用時間時為 null，不代表最後一次檢查時間。events 是招考陣列，收錄時程與上個月至未來第三個月有交集的招考，可能包含日期待定的項目。
+
+- events[].id 是招考識別碼，org 是機構與招考名稱，link 是公告或簡章連結，note 是補充說明，createdAt、updatedAt 是該筆建立與更新時間。
+- **完整日期明細以 events[].scheduleDetails 為準。** 每筆明細包含 kind（階段）、label（類組或說明）、start（開始或單一日期）、end（截止日期或空字串）、period（上午、中午、下午、晚上、全日或空字串）。同一 kind 可以有多筆，請保留每個日期、時段和類組。查詢所有面試日請讀取全部 kind 為 interview 的明細，二面另查 interview2。
+- 每筆招考頂層的日期欄位只摘要該階段首日。writtenExam 對應 written（筆試）、answerKey 對應 answerKey（試題解答）、writtenResult 對應 writtenResult（筆試成績）、interview 對應 interview（一面）、interview2 對應 interview2（二面）、finalResult 對應 final（放榜）。報名例外，signupStart 與 signupEnd 是所有 signup 的最早開始與最晚截止，個別類組截止日請查明細。
+- 僅出現在明細的 kind 還有 upload（文件上傳截止）、stageResult（階段結果）、interviewResult（口試成績）、onlineTest（線上測驗）。舊資料只有摘要時，API 會補入相應明細。沒有已知日期時為空陣列。
+- 日期和時間採 ISO 8601。僅有日期時用 YYYY-MM-DD，有明確時間時用 YYYY-MM-DDTHH:mm:ss+08:00，時間戳可含毫秒。空字串表示未提供。日期或時段未附確切鐘點時，請勿推定為午夜。
+
+## 筆試門檻
+
+- [歷年筆試門檻（GET /banks-data.json）](https://bank-interview-advisor.com/banks-data.json)
+- [筆試門檻地圖](https://bank-interview-advisor.com/scores-map)
+
+更新頻率：每次建置從來源試算表重新產生，包含每日台北時間 04:00 的排程與程式更新後的部署。實際分數依來源表更新。meta.generated 是產檔日期（UTC），meta.source、meta.sheetUrl 說明來源。
+
+- banks[] 每筆代表一家銀行，name 是行名，rounds[] 是該行的民國年及招考梯次標籤，regions[] 是各考區或類組。不同銀行的索引不共用。
+- regions[].region 是名稱。vals[i] 是同一家銀行 rounds[i] 的筆試門檻分數。null 表示無可用分數，請勿當作 0 或自行補值。
+- districts[i] 是該梯次的合併考區清單，每組列出共用門檻的考區名稱。isCore 表示可直接對應地圖的主要考區，parent 是所屬主要考區或 null，nonGeo 表示非地理類組。
+- regionToCounty 將主要考區名稱對應至縣市陣列。map 的 width、height、counties、centroids、polys 用於繪製地圖。比較分數時請保留銀行、梯次與考區，不同職組的分數未必可直接比較。
+
+## 試場資訊
+
+- [試場資訊頁面（/venues）](https://bank-interview-advisor.com/venues)
+
+更新頻率：站方取得考生回報或更正、整理後隨網站部署更新，無固定週期。
+
+頁面提供試場地圖、地址、交通與各行招考場次，筆試包含缺考統計，面試包含各試場回報。查詢面試回報的結構化資料請讀取下方題庫的 reports。題庫未涵蓋試場交通與筆試缺考統計。
+
+## 公股銀行口試練習室
+
+- [完整口試題庫、面試回報與延伸題組（GET /data/interviews.v1.json）](https://bank-interview-advisor.com/data/interviews.v1.json)
 - [面試題目篩選器](https://bank-interview-advisor.com/selector)
-- [試場資訊](https://bank-interview-advisor.com/venues)
-- [資料來源與編輯方法](https://bank-interview-advisor.com/methodology)
+
+更新頻率：題庫、考生回報與改寫題組經整理後隨網站部署更新，無固定週期。version 是資料格式版本，provider 是提供者，updatedAt 是題庫標示的更新日期。
+
+- questions[] 是完整的 123 題口試題庫。id 是原題號，question 是題目，category 是分類，tags 是標籤，difficulty 是難度，keyPoints 是答題重點。
+- reports[] 是考生回報。reportId 是場次識別碼，bank 是銀行，date 是面試日期。rooms[] 包含 room（試場）、grade（職等，若有）與 items[]（考題、流程或個別觀察）。extras[] 是未分配到試場的補充回報。rooms 為空時仍要讀取 extras。回報內容未必是逐字考題。
+- sessions[] 是依回報改寫的練習題組。用 reportId 對應 reports[]，bank、date 指明場次，theme 是主題。questions[] 各含 id、question、followUp（追問）、keyPoints，另可有 room。引用時請區分改寫題和考生原始回報。
+- core[] 是不限定場次的通用練習題，含 id、question、followUp、keyPoints。
+
+## 資料說明
+
+- [資料來源與編輯方法](https://bank-interview-advisor.com/methodology) 隨整理方法或更正原則調整而更新。

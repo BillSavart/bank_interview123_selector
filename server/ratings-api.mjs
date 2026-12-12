@@ -1,4 +1,6 @@
 import { createServer } from 'node:http';
+import { applyScheduleDates, calendarScheduleFields, calendarTimeZone } from './calendar-schedule.mjs';
+import { isPublicPathEnabled } from '../src/data/publicFeatures.ts';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -724,19 +726,6 @@ const calendarDateFields = [
   'interview2',
   'finalResult',
 ];
-const calendarScheduleFields = {
-  signup: ['signupStart', 'signupEnd'],
-  written: ['writtenExam'],
-  answerKey: ['answerKey'],
-  writtenResult: ['writtenResult'],
-  interview: ['interview'],
-  interview2: ['interview2'],
-  final: ['finalResult'],
-  upload: [],
-  stageResult: [],
-  interviewResult: [],
-  onlineTest: [],
-};
 const calendarPeriods = new Set(['上午', '中午', '下午', '晚上', '全日']);
 const maxCalendarFieldLength = 300;
 const validDateValue = (s) => {
@@ -819,16 +808,6 @@ const mergeScheduleDetails = (previous, incoming) => {
   return { details: sortScheduleDetails(details), retainedKinds };
 };
 
-const applyScheduleDates = (fields, details) => {
-  for (const [kind, [startField, endField]] of Object.entries(calendarScheduleFields)) {
-    if (!startField) continue;
-    const items = details.filter((item) => item.kind === kind);
-    if (!items.length) continue;
-    fields[startField] = (kind === 'final' ? items.at(-1) : items[0]).start;
-    if (endField) fields[endField] = items.map((item) => item.end).sort().at(-1);
-  }
-};
-
 const extractTabfSlugFromLink = (rawUrl) => {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
   const trimmed = rawUrl.trim();
@@ -847,8 +826,7 @@ const extractTabfSlugFromLink = (rawUrl) => {
   }
 };
 
-// Public / admin API shape: omit internal sync metadata (externalKey, manualEdited)
-// so existing public & admin contracts remain clean and byte-compatible.
+// Keep the admin editing format and exclude internal sync metadata.
 const shapeCalendarEvent = (e) => ({
   id: e.id,
   org: e.org,
@@ -867,16 +845,51 @@ const shapeCalendarEvent = (e) => ({
   updatedAt: e.updatedAt,
 });
 
+// Recruitment dates use Taiwan civil time. Preserve date-only precision when
+// the source has no clock time, and never convert a date-only value via UTC.
+const taipeiOffsetMs = 8 * 60 * 60 * 1000;
+const publicCalendarDate = (value) => {
+  if (!value || !validDateValue(value)) return '';
+  return value.length === 10 ? value : `${value.replace(' ', 'T')}:00+08:00`;
+};
+const publicCalendarTimestamp = (value) => {
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? new Date(ms + taipeiOffsetMs).toISOString().replace('Z', '+08:00') : '';
+};
+
+const publicCalendarEvent = (event) => {
+  const result = shapeCalendarEvent(event);
+  const details = event.scheduleDetails.map((item) => ({ ...item }));
+  const signups = details.filter(({ kind }) => kind === 'signup');
+  if (signups.length === 1 && !signups[0].end) signups[0].end = event.signupEnd;
+  applyScheduleDates(result, details);
+  // Older records may only have a summary for some stages. Fill missing
+  // kinds on the response copy, never duplicating detailed sittings.
+  for (const [kind, [first, last]] of Object.entries(calendarScheduleFields)) {
+    if (!first) continue;
+    if (details.some((item) => item.kind === kind)) continue;
+    if (result[first] || (last && result[last])) {
+      details.push({ kind, label: '', start: result[first], end: last ? result[last] : '', period: '' });
+    }
+  }
+  for (const field of calendarDateFields) result[field] = publicCalendarDate(result[field]);
+  result.scheduleDetails = details.map((item) => ({
+    ...item, start: publicCalendarDate(item.start), end: publicCalendarDate(item.end),
+  })).filter((item) => item.start || item.end)
+    .sort((a, b) => (a.start || a.end).localeCompare(b.start || b.end));
+  result.createdAt = publicCalendarTimestamp(event.createdAt);
+  result.updatedAt = publicCalendarTimestamp(event.updatedAt) || result.createdAt;
+  return result;
+};
+
 // Visible window: 上個月 ~ 下下下個月 (current month −1 ~ +3). Events whose dates
 // fall entirely outside this window are discarded to keep the data file small.
 // Dates are 'YYYY-MM-DD' strings, which compare correctly lexically.
-const pad2 = (n) => String(n).padStart(2, '0');
-const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const calendarWindow = () => {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const end = new Date(now.getFullYear(), now.getMonth() + 4, 0); // last day of +3 month
-  return { start: ymd(start), end: ymd(end) };
+  const now = new Date(Date.now() + taipeiOffsetMs);
+  const day = (offset, date) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, date)).toISOString().slice(0, 10);
+  return { start: day(-1, 1), end: day(4, 0) };
 };
 
 const eventInWindow = (e) => {
@@ -1547,6 +1560,10 @@ await loadPostVotes();
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url || '/', 'http://localhost');
+    if (!isPublicPathEnabled(url.pathname)) {
+      sendJson(res, 404, { error: 'not found' });
+      return;
+    }
 
     if (url.pathname === '/api/admin' || url.pathname.startsWith('/api/admin/')) {
       if (!adminSessions.acceptsHost(req)) {
@@ -1631,7 +1648,11 @@ createServer(async (req, res) => {
     // Public read.
     if (req.method === 'GET' && url.pathname === '/api/calendar') {
       // Filter by the current window in case it shifted since the last write.
-      sendJson(res, 200, { events: calendarEvents.filter(eventInWindow).map(shapeCalendarEvent) }, cacheRead);
+      const events = calendarEvents.filter(eventInWindow).map(publicCalendarEvent);
+      // All output timestamps use the same offset and precision, so lexical
+      // order matches chronological order. Do not stamp each request as new.
+      const updatedAt = events.map((event) => event.updatedAt).filter(Boolean).sort().at(-1) ?? null;
+      sendJson(res, 200, { updatedAt, timeZone: calendarTimeZone, events }, cacheRead);
       return;
     }
 
@@ -2280,8 +2301,12 @@ createServer(async (req, res) => {
       return;
     }
 
-    // --- 排行榜管理 (admin): delete a leaderboard entry by name ----------------
+    // Keep moderation available through the authenticated admin host during a pause.
     const adminLbMatch = url.pathname.match(/^\/api\/admin\/([a-z]+)\/leaderboard$/);
+    if (req.method === 'GET' && adminLbMatch && leaderboards[adminLbMatch[1]]) {
+      sendJson(res, 200, { leaderboard: leaderboards[adminLbMatch[1]].leaderboard() });
+      return;
+    }
     if (req.method === 'DELETE' && adminLbMatch && leaderboards[adminLbMatch[1]]) {
       const board = leaderboards[adminLbMatch[1]];
       const body = await readJsonBody(req);

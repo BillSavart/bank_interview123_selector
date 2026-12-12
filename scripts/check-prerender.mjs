@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { isPublicPathEnabled, publicFeatures } from '../src/data/publicFeatures.ts';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,9 +15,23 @@ const paths = [...sitemapPaths, ...noindexPaths];
 
 if (!sitemapPaths.length) throw new Error('check-prerender: sitemap contains no public routes');
 
+const robots = await readFile(join(DIST, 'robots.txt'), 'utf8');
+if (robots.includes('/api/sitemap-posts.xml') !== publicFeatures.experience) {
+  throw new Error('check-prerender: incorrect article sitemap in robots.txt');
+}
+for (const path of ['/selector', '/calendar', '/scores-map', '/venues', '/experience', '/salary', '/number-trainer', '/check-game']) {
+  const enabled = isPublicPathEnabled(path);
+  if (sitemapPaths.includes(path) !== enabled || existsSync(join(DIST, path, 'index.html')) !== enabled) {
+    throw new Error(`check-prerender: incorrect public visibility for ${path}`);
+  }
+}
+
 for (const path of paths) {
   const file = path === '/' ? join(DIST, 'index.html') : join(DIST, path.slice(1), 'index.html');
   const html = await readFile(file, 'utf8');
+  for (const [, href] of html.matchAll(/href="(\/[^"]*)"/g)) {
+    if (!isPublicPathEnabled(href)) throw new Error(`check-prerender: ${path} links to paused ${href}`);
+  }
   const canonical = `${BASE}${path}`;
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] || '';
 

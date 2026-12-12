@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import { NavBar } from './NavBar';
 import { VoterVerification } from './VoterVerification';
+import { isPublicPathEnabled } from '../data/publicFeatures';
 
 const SITE_NAME = '公股銀行新手村';
 // Per-route browser-tab title. Falls back to the bare site name for anything
@@ -35,7 +36,7 @@ export function Layout() {
 
   // Keep the browser-tab title in sync with the current route.
   useEffect(() => {
-    const page = PAGE_TITLES[pathname];
+    const page = isPublicPathEnabled(pathname) && PAGE_TITLES[pathname];
     document.title = page ? `${page} | ${SITE_NAME}` : SITE_NAME;
   }, [pathname]);
 

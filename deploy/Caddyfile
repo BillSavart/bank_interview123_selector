@@ -64,17 +64,17 @@ YOUR_DOMAIN {
 	@publicpage path / /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /venues /venues/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
 	handle @publicpage {
 		root * /var/www/bank-interview
-		try_files {path} {path}/index.html /index.html
+		try_files {path} {path}/index.html
 		header Cache-Control "no-cache"
 		file_server
 	}
 
-	# Human readers keep the interactive article SPA. Crawler requests matched
+	# The article shell only exists while sharing is enabled. Crawlers matched
 	# above go to the API, which returns 404 for unknown/hidden article IDs.
 	@experiencepage path /experience/*
 	handle @experiencepage {
 		root * /var/www/bank-interview
-		try_files /index.html
+		rewrite * /experience/index.html
 		header Cache-Control "no-cache"
 		file_server
 	}
@@ -94,7 +94,7 @@ ADMIN_YOUR_DOMAIN {
 	encode zstd gzip
 	import admin_security_headers
 
-	@adminapi path /api/admin/* /api/health /api/checkgame/leaderboard /api/numbergame/leaderboard
+	@adminapi path /api/admin/* /api/health
 	handle @adminapi {
 		reverse_proxy 127.0.0.1:3000 {
 			header_up X-Bank-Client-IP {http.request.client_ip}

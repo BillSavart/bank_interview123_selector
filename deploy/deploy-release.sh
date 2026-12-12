@@ -51,14 +51,17 @@ verify_origin() {
 verify_database() {
   "${compose[@]}" exec -T api node -e '
     console.log(`Node ${process.version}`);
-    if (process.env.USE_SQLITE === "1") {
+    if (["1", "true"].includes(process.env.USE_SQLITE)) {
       const db = require("better-sqlite3")(process.env.DB_FILE, { readonly: true });
       const result = db.pragma("quick_check", { simple: true });
       db.close();
       if (result !== "ok") throw new Error("SQLite quick_check failed");
       console.log("SQLite quick_check ok");
     }
-  ' </dev/null
+  ' </dev/null || return 1
+  if [[ -n $pause_snapshot ]]; then
+    "${compose[@]}" exec -T api node --input-type=commonjs - verify "$pause_snapshot" <deploy/feature-pause.cjs || return 1
+  fi
 }
 
 prior_api=$("${compose[@]}" ps --all -q api)
@@ -69,6 +72,24 @@ if [[ -n $prior_api && -n $prior_web ]]; then
 fi
 
 "${compose[@]}" pull
+# Only snapshot the transition from the old image, not each scheduled rebuild.
+# If either copy fails, set -e stops the release before replacing any container.
+pause_snapshot=''
+if [[ -n $prior_web && -z $prior_api ]]; then
+  echo 'Existing site has no API container to verify. Release stopped before switch.' >&2
+  exit 1
+fi
+if [[ -n $prior_api ]] && ! docker exec "$prior_api" test -f /app/src/data/publicFeatures.ts; then
+  pause_snapshot="/data/backups/pre-feature-pause-$(date -u +%Y%m%dT%H%M%SZ)-$$.db"
+  docker exec -i "$prior_api" node --input-type=commonjs - backup "$pause_snapshot" <deploy/feature-pause.cjs
+  host_snapshot="sqlite-backups/${pause_snapshot##*/}"
+  mkdir -p -m 700 sqlite-backups
+  docker cp "$prior_api:$pause_snapshot" "$host_snapshot"
+  chmod 600 "$host_snapshot"
+  digest=$(docker exec "$prior_api" sha256sum "$pause_snapshot" | cut -d' ' -f1)
+  printf '%s  %s\n' "$digest" "$host_snapshot" | sha256sum -c -
+fi
+
 if "${compose[@]}" up -d --wait --wait-timeout 90 && verify_origin release && verify_database; then
   echo 'Origin HTTPS, API health, and admin isolation verified.'
 else

@@ -29,6 +29,11 @@ const event = (id: string, org: string, scheduleDetails: CalendarScheduleItem[])
 // 2026-11-24（二）中午
 const NOW = new Date(2026, 10, 24, 12, 0);
 
+it('keeps the public feed deadline on its Taipei calendar day with its published clock time', () => {
+  const data = event('api', '甲銀行', [item('signup', '2026-11-22', '2026-11-24T17:00:00+08:00')]);
+  expect(upcomingDeadlines([data], NOW)[0]).toMatchObject({ daysLeft: 0, time: '17:00' });
+});
+
 const huanan = event('hn', '華南銀行116年度新進人員甄試', [
   item('signup', '2026-10-22 17:00', '2026-11-25 17:00'),
   item('upload', '2026-11-27 17:00', '', '文件上傳截止'),

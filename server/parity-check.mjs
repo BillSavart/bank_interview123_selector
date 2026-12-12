@@ -18,6 +18,7 @@ import { createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import checkGameData from '../src/data/checkGame.json' with { type: 'json' };
 import { randomUUID } from 'node:crypto';
+import { isPublicPathEnabled } from '../src/data/publicFeatures.ts';
 
 const ADMIN = 'parity-admin-token';
 const today = new Date().toISOString().slice(0, 10);
@@ -29,6 +30,8 @@ const interviewSittings = [
 const children = new Set();
 let fixtureDir;
 const api = new URL('./ratings-api.mjs', import.meta.url).pathname;
+const allFeaturesApi = new URL('./parity-all-features.mjs', import.meta.url).pathname;
+const snapshotScript = new URL('../deploy/feature-pause.cjs', import.meta.url).pathname;
 const migrate = new URL('./migrate-to-sqlite.mjs', import.meta.url).pathname;
 
 let passed = 0;
@@ -153,9 +156,9 @@ const writeFixture = (dir) => {
   writeFileSync(
     f('calendar.json'),
     JSON.stringify([{
-      id: randomUUID(), org: '某銀行', signupStart: today, writtenExam: today, interview: '',
+      id: randomUUID(), org: '某銀行', signupStart: today, signupEnd: `${later} 17:00`, writtenExam: today, interview: '',
       scheduleDetails: [{ kind: 'upload', label: '文件上傳截止', start: today, end: '', period: '' }],
-      createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T18:30:00.000Z',
     }]),
   );
   writeFileSync(f('checkgame-top.json'), JSON.stringify([{ name: 'Champ', score: 999, createdAt: '2026-01-01T00:00:00.000Z' }]));
@@ -181,9 +184,9 @@ const fileEnv = (dir) => {
   };
 };
 
-const run = (file, env) =>
+const run = (file, env, args = []) =>
   new Promise((resolve, reject) => {
-    const p = spawn('node', [file], { env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'inherit'] });
+    const p = spawn('node', [file, ...args], { env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'inherit'] });
     p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${file} exited ${code}`))));
     p.on('error', reject);
   });
@@ -201,12 +204,12 @@ const waitHealthy = async (base) => {
   throw new Error(`server at ${base} never became healthy`);
 };
 
-const startServer = async (env) => {
+const startServer = async (env, entry = allFeaturesApi) => {
   const socket = createServer();
   await new Promise((resolve) => socket.listen(0, '127.0.0.1', resolve));
   const port = socket.address().port;
   await new Promise((resolve) => socket.close(resolve));
-  const p = spawn(process.execPath, [api], {
+  const p = spawn(process.execPath, [entry], {
     env: {
       PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'test', ADMIN_TOKEN: ADMIN,
       COMMENT_MIN_INTERVAL_MS: '0', COMMENT_MAX_PER_WINDOW: '1000000', ...env,
@@ -303,6 +306,48 @@ const main = async () => {
   }
 
   await Promise.all([jsonSrv.stop(), sqlSrv.stop()]);
+
+  console.log('\n── Public visibility and retained SQLite records ──');
+  const snapshot = join(dir, 'pre-feature-pause.db');
+  await run(snapshotScript, sqliteEnv, ['backup', snapshot]);
+  const current = await startServer(sqliteEnv, api);
+  const calendar = (await getJson(current.base, '/api/calendar')).body;
+  const first = calendar.events[0];
+  eq('public calendar uses the latest stored edit in Taiwan time', {
+    zone: calendar.timeZone, updated: calendar.updatedAt, eventUpdated: first.updatedAt,
+  }, {
+    zone: 'Asia/Taipei', updated: '2026-01-02T02:30:00.000+08:00', eventUpdated: '2026-01-02T02:30:00.000+08:00',
+  });
+  eq('public calendar includes legacy stages and preserves date-only precision', {
+    kinds: first.scheduleDetails.map((item) => item.kind).sort(),
+    start: first.signupStart, end: first.signupEnd,
+    deadline: first.scheduleDetails.find((item) => item.kind === 'signup')?.end,
+  }, { kinds: ['signup', 'upload', 'written'], start: today, end: `${later}T17:00:00+08:00`, deadline: `${later}T17:00:00+08:00` });
+  const editable = (await getJson(current.base, '/api/admin/calendar', current.cookie)).body.events[0];
+  eq('public formatting does not change editable records', [editable.signupEnd, editable.scheduleDetails.length], [`${later} 17:00`, 1]);
+  for (const path of [
+    '/api/posts', `/api/posts/${POST1}`, `/api/post-comments/${POST1}`, '/api/sitemap-posts.xml',
+    `/experience/${POST1}`, '/e/aaaaaa', '/api/checkgame/leaderboard', '/api/numbergame/leaderboard',
+  ].filter((path) => !isPublicPathEnabled(path))) {
+    const response = await fetch(current.base + path, { redirect: 'manual' });
+    eq(`paused GET ${path}`, response.status, 404);
+  }
+  for (const path of [
+    '/api/posts', `/api/posts/${POST1}/vote`, `/api/post-comments/${POST1}`,
+    '/api/checkgame/round', '/api/numbergame/score',
+  ].filter((path) => !isPublicPathEnabled(path))) {
+    eq(`paused POST ${path}`, (await postJson(current.base, path, {})).status, 404);
+  }
+  for (const [path, key, count] of [
+    ['/api/admin/posts', 'posts', 3], ['/api/admin/post-comments', 'comments', 1],
+    ['/api/admin/checkgame/leaderboard', 'leaderboard', 1], ['/api/admin/numbergame/leaderboard', 'leaderboard', 1],
+  ]) {
+    eq(`protected ${path}`, (await getJson(current.base, path)).status, 401);
+    eq(`retained ${path}`, (await getJson(current.base, path, current.cookie)).body[key]?.length, count);
+  }
+  await current.stop();
+  await run(snapshotScript, sqliteEnv, ['verify', snapshot]);
+  ok('all saved posts, post comments, votes and game results retained');
 
   // ---- write → restart → read-back round-trip (SQLite only) ----------------
   console.log('\n── SQLite write → restart → read-back ──');
@@ -474,6 +519,13 @@ const main = async () => {
   eq('calendar delete persisted (event gone)', cal.some((e) => e.id === calBId), false);
   eq('synced calendar update persisted', cal.find((e) => e.link === 'https://svc.tabf.org.tw/115sync01/')?.note, '已更新備註');
   const syncedEvent = cal.find((e) => e.link === detailedEvent.link);
+  const feed = (await getJson(srv.base, '/api/calendar')).body;
+  const published = feed.events.find((event) => event.link === detailedEvent.link);
+  eq('public calendar summarizes the first interview and publishes all sittings', {
+    first: published.interview,
+    sittings: published.scheduleDetails.filter((item) => item.kind === 'interview'),
+  }, { first: today, sittings: interviewSittings });
+  eq('feed update time reflects edits after restart', feed.updatedAt, feed.events.map((e) => e.updatedAt).sort().at(-1));
   eq('detailed calendar dates persist through SQLite restart', {
     written: syncedEvent?.writtenExam,
     firstInterview: syncedEvent?.interview,

@@ -1,13 +1,29 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
 import { interviewData, interviewDataPath } from './src/data/interviewData.ts';
+import { isPublicPathEnabled } from './src/data/publicFeatures.ts';
 
 const catalogJson = JSON.stringify(interviewData, null, 2);
+
+const checkPublicPath: Connect.NextHandleFunction = (req, res, next) => {
+  if (isPublicPathEnabled(req.url?.split('?')[0] ?? '/')) return next();
+  res.writeHead(404, { 'Cache-Control': 'no-store' });
+  res.end();
+};
 
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'public-routes',
+      configureServer(server) {
+        server.middlewares.use(checkPublicPath);
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use(checkPublicPath);
+      },
+    },
     {
       name: 'public-interview-data',
       configureServer(server) {
