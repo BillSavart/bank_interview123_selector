@@ -1,10 +1,26 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { interviewData, interviewDataPath } from './src/data/interviewData.ts';
+
+const catalogJson = JSON.stringify(interviewData, null, 2);
 
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'public-interview-data',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url?.split('?')[0] !== interviewDataPath) return next();
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(catalogJson);
+        });
+      },
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: interviewDataPath.slice(1), source: catalogJson });
+      },
+    },
     {
       name: 'local-admin',
       configureServer(server) {

@@ -10,7 +10,6 @@ import {
   MapPinned,
   MapPin,
   Mail,
-  MessagesSquare,
 } from 'lucide-react';
 
 // Build timestamp (set at deploy time), formatted in Taiwan time.
@@ -48,14 +47,6 @@ export function AboutPage() {
       <h2 className="about-h2">
         <BookOpen size={18} /> 各功能使用說明
       </h2>
-
-      <h2 className="about-h2">
-        <MessagesSquare size={18} /> Muse 模擬面試
-      </h2>
-      <p className="about-text">
-        到<Link to="/muse">模擬面試</Link>選擇場次或從篩選器帶入題目，預覽後把指令貼給你自己的 Muse。
-        本站提供練習資料，空間建立、追問與回顧由 Muse 處理，實際功能依你的帳號而定。
-      </p>
 
       <h2 className="about-h2">
         <SlidersHorizontal size={18} /> 面試題目篩選

@@ -16,11 +16,13 @@ const DIST = join(ROOT, 'dist');
 const BASE = 'https://bank-interview-advisor.com';
 const SITE = '公股銀行新手村';
 const RESOURCE_GUIDES = JSON.parse(await readFile(join(ROOT, 'src/data/resource-guides.json'), 'utf8'));
+const DATA_PATH = '/data/interviews.v1.json';
+const interviewData = JSON.parse(await readFile(join(DIST, DATA_PATH), 'utf8'));
 
 const HOME = {
   path: '/',
   title: '公股銀行招考一站式準備',
-  desc: '用公股銀行試場回報與 123 題口試題庫準備 Muse 模擬面試，也能查詢招考行事曆、筆試門檻與上榜經驗。',
+  desc: '公股銀行招考一站式準備：面試口試題篩選、招考行事曆、筆試門檻地圖與上榜經驗分享，集中在一個地方。',
 };
 
 // Home is already correct in dist/index.html (the source index.html defaults),
@@ -28,7 +30,6 @@ const HOME = {
 const ROUTES = [
   { path: '/methodology',     title: '資料來源與編輯方法', desc: '說明本站如何整理招考公告、歷年門檻、使用者回報、試算與 AI 參考內容，以及更新與更正原則。' },
   { path: '/selector',       title: '面試題目篩選器', desc: '依考生背景排序 123 題公股銀行常見口試題，附答題方向與示範回答。' },
-  { path: '/muse',           title: 'Muse 模擬面試', desc: '依公股銀行面試場次選題，將題組和追問指令帶到自己的 Muse Space，進行模擬面試與弱題複習。' },
   { path: '/calendar',       title: '招考行事曆',     desc: '八大公股銀行報名、筆試、面試與放榜日期，一頁掌握。',     image: { file: 'calendar.jpg',   w: 1200, h: 938 } },
   { path: '/scores-map',     title: '筆試門檻',       desc: '以台灣地圖呈現八大公股行庫歷年各考區的筆試錄取分數。', image: { file: 'scores-map.jpg', w: 1200, h: 1200 } },
   { path: '/venues',         title: '試場資訊',       desc: '各家公股銀行招考各試場的面試情報彙整，題目方向與考驗重點一頁掌握。' },
@@ -46,7 +47,6 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 const NAV_LINKS = [
   ['/', '首頁'],
-  ['/muse', 'Muse 模擬面試'],
   ['/selector', '面試題目'],
   ['/calendar', '招考行事曆'],
   ['/scores-map', '筆試門檻'],
@@ -84,6 +84,29 @@ function renderResourceGuide(path) {
 </article>`;
 }
 
+// The public HTML and the React tools use the same unfiltered source data.
+function renderInterviewData(path) {
+  if (!['/', '/selector', '/venues'].includes(path)) return '';
+  const link = `<p><a href="${DATA_PATH}" type="application/json">完整口試題庫與面試回報（JSON）</a></p>`;
+  if (path === '/selector') {
+    const items = interviewData.questions.map(({ id, question, category }) =>
+      `<li value="${id}">${esc(question)} <small>（${esc(category)}）</small></li>`,
+    );
+    return `${link}<h2>公股銀行招考討論區 Jack／聯合哥口試題庫</h2><ol>${items.join('\n')}</ol>`;
+  }
+  if (path === '/venues') {
+    const list = (items) => `<ul>${items.map((text) => `<li>${esc(text)}</li>`).join('')}</ul>`;
+    return link + '<p>以下為考生回報，僅供參考。</p>' + interviewData.reports.map((r) => {
+      const rooms = r.rooms.map(({room, grade, items}) =>
+        `<h3>${esc(room)}${grade ? ` · ${esc(grade)}` : ''}</h3>${list(items)}`,
+      ).join('');
+      const extras = r.extras.length ? `<h3>未標示試場的回報</h3>${list(r.extras)}` : '';
+      return `<section id="${esc(r.reportId)}"><h2>${esc(r.bank)} · ${esc(r.date)}</h2>${rooms}${extras}</section>`;
+    }).join('\n');
+  }
+  return link;
+}
+
 function renderFallback(route) {
   const nav = NAV_LINKS.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('　');
   const resourceGuide = renderResourceGuide(route.path);
@@ -92,7 +115,7 @@ function renderFallback(route) {
 ${resourceGuide || `<article class="container py-4">
 <h1 class="display-title mb-3">${esc(route.title)}</h1>
 <p class="page-intro">${esc(route.desc)}</p>
-${route.path === '/muse' ? '<p><a href="/data/interviews.v1.json" type="application/json">取得公開面試題組 JSON</a>。依銀行、日期挑選練習題，內含追問方向和檢討重點。題目為考生回報改寫及通用練習，僅供個人準備參考。</p>' : ''}
+${renderInterviewData(route.path)}
 </article>`}
 </main>
 <footer class="site-footer">

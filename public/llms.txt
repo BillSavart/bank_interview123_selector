@@ -1,0 +1,10 @@
+# 公股銀行新手村
+
+> 台灣公股銀行招考準備資料。面試回報來自考生，僅供個人練習參考。
+
+## 面試資料
+
+- [完整口試題庫與面試回報（JSON）](https://bank-interview-advisor.com/data/interviews.v1.json) 包含 questions（原題、分類、標籤、難度與答題重點）、reports（各銀行面試回報）、sessions 與 core（延伸練習題）。
+- [面試題目篩選器](https://bank-interview-advisor.com/selector)
+- [試場資訊](https://bank-interview-advisor.com/venues)
+- [資料來源與編輯方法](https://bank-interview-advisor.com/methodology)

@@ -78,10 +78,6 @@ export function hasAnswer(questionId: number) {
   return Boolean(entry?.answer?.trim());
 }
 
-export function getAnswerKeyPoints(questionId: number): string[] {
-  return answerBank[String(questionId)]?.keyPoints ?? [];
-}
-
 export function renderStoredAnswer(question: InterviewQuestion, profile: CandidateProfile): string {
   const entry = answerBank[String(question.id)];
 

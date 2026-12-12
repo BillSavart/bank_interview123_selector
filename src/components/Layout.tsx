@@ -9,7 +9,6 @@ const SITE_NAME = '公股銀行新手村';
 // not listed (e.g. the catch-all route).
 const PAGE_TITLES: Record<string, string> = {
   '/selector': '面試題目篩選器',
-  '/muse': 'Muse 模擬面試',
   '/calendar': '招考行事曆',
   '/scores-map': '筆試門檻',
   '/venues': '試場資訊',

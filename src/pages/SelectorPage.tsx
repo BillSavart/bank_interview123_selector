@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Banknote,
   ChevronDown,
@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { hasAnswer, renderStoredAnswer } from '../data/answerBank';
 import { interviewQuestions } from '../data/questions.generated';
-import { MAX_QUESTIONS } from '../lib/interviewPack';
 import { CandidateControls } from '../components/CandidateControls';
 import { CommentBoard } from '../components/CommentBoard';
 import { PracticeProgress } from '../components/PracticeProgress';
@@ -437,14 +436,6 @@ export function SelectorPage() {
                   ))}
                 </div>
               </div>
-
-              {visibleQuestions.length > 0 && (
-                <Link className="muse-entry mb-3" to="/muse"
-                  state={{ questionIds: visibleQuestions.slice(0, MAX_QUESTIONS).map((q) => q.id) }}>
-                  <ClipboardCheck size={17} />
-                  用 Muse 練習{visibleQuestions.length > MAX_QUESTIONS ? `前 ${MAX_QUESTIONS}` : `這 ${visibleQuestions.length}`} 題
-                </Link>
-              )}
 
               <PracticeProgress
                 questions={interviewQuestions}

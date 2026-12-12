@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   ChevronDown,
@@ -40,12 +39,10 @@ export function VenuePage() {
   }, [reports]);
 
   // 左側選單選到的那一場；'all' = 顯示全部。預設停在最新一場。
-  const [params] = useSearchParams();
-  const initial = reports.find((r) => r.id === params.get('report')) ?? reports[0];
-  const [selected, setSelected] = useState<string>(initial?.id ?? 'all');
+  const [selected, setSelected] = useState<string>(reports[0]?.id ?? 'all');
   // 預設只展開「目前選到那一場」所屬的銀行，其餘收合。
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
-    initial ? { [initial.bank]: true } : {},
+    reports[0] ? { [reports[0].bank]: true } : {},
   );
 
   const visible = selected === 'all' ? reports : reports.filter((r) => r.id === selected);
@@ -141,11 +138,6 @@ function VenueReportBlock({ report }: { report: VenueReport }) {
           {STAGE_LABEL[report.stage]}
         </span>
         <span className="venue-report-date">{formatDate(report.date)}</span>
-        {!isWritten && (
-          <Link className="muse-entry" to={`/muse?report=${report.id}`}>
-            <MessagesSquare size={16} />用 Muse 練這一場
-          </Link>
-        )}
         {report.note && <span className="venue-report-note">{report.note}</span>}
       </header>
 
