@@ -1736,13 +1736,14 @@ select {
 }
 
 @media (min-width: 992px) {
-  .site-nav-inner {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  .nav-panel { margin-inline-start: auto; }
+  .nav-panel-inner {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: auto;
+    padding-inline: 0;
   }
-  .nav-panel, .nav-panel-inner { display: contents; }
-  .nav-brand { justify-self: start; }
-  .nav-tools { justify-self: end; }
 }
 
 .nav-links a,
@@ -1776,8 +1777,7 @@ select {
 .nav-group-links:not([hidden]) {
   position: absolute;
   top: calc(100% + .65rem);
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline-end: 0;
   display: grid;
   gap: .15rem;
   min-width: 11rem;
@@ -2739,7 +2739,6 @@ select {
   .nav-group-toggle { width: 100%; justify-content: space-between; padding: .75rem; }
   .nav-group-links:not([hidden]) {
     position: static;
-    transform: none;
     padding: .15rem 0 .35rem .75rem;
     border: 0;
     box-shadow: none;
