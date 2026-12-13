@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { isPublicPathEnabled, publicFeatures } from '../src/data/publicFeatures.ts';
@@ -19,12 +20,23 @@ const robots = await readFile(join(DIST, 'robots.txt'), 'utf8');
 if (robots.includes('/api/sitemap-posts.xml') !== publicFeatures.experience) {
   throw new Error('check-prerender: incorrect article sitemap in robots.txt');
 }
+if (!/^Content-Signal:\s*search=yes,\s*ai-input=yes,/m.test(robots)) {
+  throw new Error('check-prerender: missing Content-Signal directive in robots.txt');
+}
 for (const path of ['/selector', '/calendar', '/scores-map', '/venues', '/experience', '/salary', '/number-trainer', '/check-game']) {
   const enabled = isPublicPathEnabled(path);
   if (sitemapPaths.includes(path) !== enabled || existsSync(join(DIST, path, 'index.html')) !== enabled) {
     throw new Error(`check-prerender: incorrect public visibility for ${path}`);
   }
 }
+
+const expectedJsonLdTypes = {
+  '/': 'WebSite',
+  '/calendar': 'Dataset',
+  '/scores-map': 'Dataset',
+  '/selector': 'Dataset',
+  '/venues': 'Dataset',
+};
 
 for (const path of paths) {
   const file = path === '/' ? join(DIST, 'index.html') : join(DIST, path.slice(1), 'index.html');
@@ -38,10 +50,27 @@ for (const path of paths) {
   if (!html.includes(`<link rel="canonical" href="${canonical}"`)) {
     throw new Error(`check-prerender: canonical mismatch for ${path}`);
   }
+  if (!html.includes('rel="alternate" type="text/markdown" href="/llms.txt"')) {
+    throw new Error(`check-prerender: missing llms.txt alternate link for ${path}`);
+  }
   if (/<div id="root"><\/div>/.test(html)) throw new Error(`check-prerender: empty root for ${path}`);
   if (!/<h1\b[^>]*>\s*[^<\s]/i.test(main)) throw new Error(`check-prerender: missing h1 for ${path}`);
   if (!/<p class="page-intro">\s*[^<\s]/.test(main)) {
     throw new Error(`check-prerender: missing page description for ${path}`);
+  }
+
+  const expectedType = expectedJsonLdTypes[path];
+  if (expectedType && !html.includes(`"@type":"${expectedType}"`)) {
+    throw new Error(`check-prerender: missing ${expectedType} JSON-LD for ${path}`);
+  }
+
+  const mdFile = path === '/' ? join(DIST, 'index.md') : join(DIST, path.slice(1), 'index.md');
+  const md = await readFile(mdFile, 'utf8');
+  if (!md.startsWith('# ')) throw new Error(`check-prerender: invalid Markdown mirror for ${path}`);
+  for (const [, urlPath] of md.matchAll(/https:\/\/bank-interview-advisor\.com(\/[^\s)`"']*)/g)) {
+    if (!isPublicPathEnabled(urlPath.replace(/[.,;!?]+$/, ''))) {
+      throw new Error(`check-prerender: Markdown mirror ${path} links to paused ${urlPath}`);
+    }
   }
 
   const resourceGuide = resourceGuides[path];
@@ -64,6 +93,41 @@ for (const path of Object.keys(resourceGuides)) {
   if (!sitemapPaths.includes(path)) throw new Error(`check-prerender: resource guide missing from sitemap: ${path}`);
 }
 
+// Verify lightweight public JSON feeds emitted by Vite.
+const scoresRaw = await readFile(join(DIST, 'data/scores.v1.json'), 'utf8');
+const scoresJson = JSON.parse(scoresRaw);
+if ('map' in scoresJson || scoresJson.banks?.length !== 8 || Buffer.byteLength(scoresRaw) >= 60_000) {
+  throw new Error('check-prerender: dist/data/scores.v1.json is missing banks, contains map geometry, or is oversized');
+}
+const venuesJson = JSON.parse(await readFile(join(DIST, 'data/venues.v1.json'), 'utf8'));
+if (!venuesJson.examVenues?.length || !venuesJson.reports?.length) {
+  throw new Error('check-prerender: dist/data/venues.v1.json is incomplete');
+}
+
+// Verify RFC 9727 API catalog, OpenAPI spec, and Agent Skills discovery artifacts.
+const apiCatalog = JSON.parse(await readFile(join(DIST, '.well-known/api-catalog'), 'utf8'));
+if (!Array.isArray(apiCatalog.linkset) || apiCatalog.linkset.length < 4) {
+  throw new Error('check-prerender: dist/.well-known/api-catalog is invalid');
+}
+const openapi = JSON.parse(await readFile(join(DIST, 'openapi.json'), 'utf8'));
+if (!openapi.openapi?.startsWith('3.1') || !openapi.paths?.['/api/calendar'] || !openapi.paths?.['/data/scores.v1.json']) {
+  throw new Error('check-prerender: dist/openapi.json is invalid');
+}
+
+const skillsIndex = JSON.parse(await readFile(join(DIST, '.well-known/agent-skills/index.json'), 'utf8'));
+for (const skill of skillsIndex.skills ?? []) {
+  const skillBytes = await readFile(join(DIST, skill.url.slice(1)));
+  const digest = `sha256:${createHash('sha256').update(skillBytes).digest('hex')}`;
+  if (skill.digest !== digest) {
+    throw new Error(`check-prerender: digest mismatch for ${skill.url} (expected ${skill.digest}, got ${digest})`);
+  }
+}
+const canonicalSkill = await readFile(join(DIST, '.well-known/agent-skills/bank-interview-advisor/SKILL.md'));
+const rootSkill = await readFile(join(DIST, 'skill.md'));
+if (!canonicalSkill.equals(rootSkill)) {
+  throw new Error('check-prerender: dist/skill.md does not match canonical SKILL.md');
+}
+
 console.log(
-  `checked prerendered HTML — ${sitemapPaths.length} indexable routes plus ${noindexPaths.length} policy routes contain canonical, heading and description`,
+  `checked prerendered HTML + Markdown + agent feeds — ${sitemapPaths.length} indexable routes plus ${noindexPaths.length} policy routes verified`,
 );

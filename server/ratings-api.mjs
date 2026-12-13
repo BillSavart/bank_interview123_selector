@@ -1545,6 +1545,17 @@ const parsePostCommentVote = (pathname) => {
   return { store: postComments, thread: match[1], commentId: match[2] };
 };
 
+// Open CORS applies strictly to unauthenticated public read endpoints.
+// Admin APIs, Turnstile security config, and all write endpoints remain same-origin.
+const isPublicReadApiPath = (pathname) =>
+  pathname === '/api/health' ||
+  pathname === '/api/calendar' ||
+  pathname === '/api/ratings' ||
+  pathname === '/api/posts' ||
+  /^\/api\/posts\/[a-f0-9-]{36}$/.test(pathname) ||
+  parseCommentQuestionId(pathname) !== null ||
+  parsePostCommentId(pathname) !== null;
+
 await loadStore();
 await questionComments.load();
 await questionComments.loadVotes();
@@ -1563,6 +1574,21 @@ createServer(async (req, res) => {
     if (!isPublicPathEnabled(url.pathname)) {
       sendJson(res, 404, { error: 'not found' });
       return;
+    }
+
+    if (isPublicReadApiPath(url.pathname)) {
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+          'Access-Control-Max-Age': '86400',
+        });
+        res.end();
+        return;
+      }
+      if (['GET', 'HEAD'].includes(req.method)) {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+      }
     }
 
     if (url.pathname === '/api/admin' || url.pathname.startsWith('/api/admin/')) {

@@ -1,0 +1,555 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "公股銀行新手村 Public Read API & Datasets",
+    "version": "1.0.0",
+    "summary": "Unofficial Taiwan public-bank recruitment schedules, historical written-exam cutoffs, interview questions, and exam venue datasets.",
+    "description": "Public, unauthenticated read-only endpoints served by 公股銀行新手村 (https://bank-interview-advisor.com). All data is unofficial and for study/reference only; verify official announcements and admission tickets before making exam decisions. Write endpoints (ratings, comments, votes) require browser Cloudflare Turnstile verification and are intentionally excluded from this read-only specification."
+  },
+  "servers": [
+    {
+      "url": "https://bank-interview-advisor.com",
+      "description": "Production"
+    }
+  ],
+  "security": [],
+  "externalDocs": {
+    "description": "LLM data dictionary and Agent Skill guide",
+    "url": "https://bank-interview-advisor.com/llms.txt"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "API health check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": { "type": "boolean", "const": true }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar": {
+      "get": {
+        "operationId": "getRecruitmentCalendar",
+        "summary": "Taiwan public-bank recruitment calendar",
+        "description": "Returns public-bank recruitment events overlapping the window from last month through three months ahead in Asia/Taipei (UTC+08:00). Always read events[].scheduleDetails for complete multi-track and multi-sitting dates; top-level date fields only summarize the first date per stage (except signupStart/signupEnd which span earliest start to latest end). Dates without an explicit clock time must not be assumed to be midnight.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Recruitment calendar JSON",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CalendarResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ratings": {
+      "get": {
+        "operationId": "getQuestionRatings",
+        "summary": "Aggregated user ratings per interview question",
+        "description": "Returns 1-5 star average ratings and vote counts for questions that have at least one vote.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Rating summaries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ratings"],
+                  "properties": {
+                    "ratings": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/QuestionRatingSummary" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comments/{questionId}": {
+      "get": {
+        "operationId": "getQuestionComments",
+        "summary": "Public comments for an interview question",
+        "description": "Returns non-removed community comments for questionId (1-123), including upvote/downvote counts and net score.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "description": "Interview question ID (integer, 1-123)",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 123 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comment list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["comments"],
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/PublicComment" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid question ID"
+          }
+        }
+      }
+    },
+    "/data/scores.v1.json": {
+      "get": {
+        "operationId": "getWrittenExamScores",
+        "summary": "Historical written-exam cutoff scores (lightweight, no map geometry)",
+        "description": "Recommended endpoint for querying written-exam cutoff scores across all 8 Taiwan public banks without downloading the ~88 KB Taiwan county SVG geometry included in /banks-data.json. Round indices are scoped per bank. null values mean no score is available and must never be treated as 0 or interpolated.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Written-exam cutoff dataset",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ScoresDataset" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/interviews.v1.json": {
+      "get": {
+        "operationId": "getInterviewBank",
+        "summary": "Complete 123-question interview bank, candidate reports, and practice sets",
+        "description": "Contains the 123-question interview bank (questions), candidate room reports (reports), report-derived rewritten practice sets (sessions), and general practice prompts (core). Always distinguish raw candidate reports from rewritten practice questions.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Interview dataset",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InterviewDataset" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/venues.v1.json": {
+      "get": {
+        "operationId": "getExamVenues",
+        "summary": "Exam venue locations, MRT distances, room notes, and absence statistics",
+        "description": "Provides Taipei/New Taipei exam venue coordinates and nearest MRT stations plus candidate-reported room notes and absence counts. Joins to interview questions in /data/interviews.v1.json via reportId.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Exam venue dataset",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VenuesDataset" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/banks-data.json": {
+      "get": {
+        "operationId": "getBanksMapData",
+        "summary": "Historical written-exam cutoff scores with Taiwan county SVG map geometry",
+        "description": "Full dashboard payload including Taiwan county SVG paths (~88 KB) used to render /scores-map. For pure score queries, prefer GET /data/scores.v1.json.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Scores + SVG map geometry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["meta", "map", "regionToCounty", "banks"],
+                  "properties": {
+                    "meta": { "$ref": "#/components/schemas/ScoresMeta" },
+                    "map": { "type": "object", "description": "Pre-projected Taiwan county SVG paths, centroids, and polygons." },
+                    "regionToCounty": { "$ref": "#/components/schemas/RegionToCountyMap" },
+                    "banks": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/BankScores" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ScheduleDetail": {
+        "type": "object",
+        "required": ["kind", "label", "start", "end", "period"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "signup",
+              "upload",
+              "written",
+              "answerKey",
+              "writtenResult",
+              "stageResult",
+              "onlineTest",
+              "interview",
+              "interviewResult",
+              "interview2",
+              "final"
+            ]
+          },
+          "label": { "type": "string", "description": "Track/category label or note (may be empty)." },
+          "start": { "type": "string", "description": "ISO 8601 date (YYYY-MM-DD) or Taipei timestamp (YYYY-MM-DDTHH:mm:ss+08:00), or empty string." },
+          "end": { "type": "string", "description": "ISO 8601 end date/timestamp, or empty string." },
+          "period": {
+            "type": "string",
+            "enum": ["", "上午", "中午", "下午", "晚上", "全日"]
+          }
+        }
+      },
+      "CalendarEvent": {
+        "type": "object",
+        "required": ["id", "org", "signupStart", "signupEnd", "writtenExam", "answerKey", "writtenResult", "interview", "interview2", "finalResult", "link", "note", "scheduleDetails", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "org": { "type": "string" },
+          "signupStart": { "type": "string" },
+          "signupEnd": { "type": "string" },
+          "writtenExam": { "type": "string" },
+          "answerKey": { "type": "string" },
+          "writtenResult": { "type": "string" },
+          "interview": { "type": "string" },
+          "interview2": { "type": "string" },
+          "finalResult": { "type": "string" },
+          "link": { "type": "string", "format": "uri" },
+          "note": { "type": "string" },
+          "scheduleDetails": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ScheduleDetail" }
+          },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" }
+        }
+      },
+      "CalendarResponse": {
+        "type": "object",
+        "required": ["updatedAt", "timeZone", "events"],
+        "properties": {
+          "updatedAt": { "type": ["string", "null"], "description": "Latest updatedAt among returned events, or null. Does not indicate last scraper check time." },
+          "timeZone": { "type": "string", "const": "Asia/Taipei" },
+          "events": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CalendarEvent" }
+          }
+        }
+      },
+      "QuestionRatingSummary": {
+        "type": "object",
+        "required": ["questionId", "count", "average"],
+        "properties": {
+          "questionId": { "type": "integer", "minimum": 1, "maximum": 123 },
+          "count": { "type": "integer", "minimum": 1 },
+          "average": { "type": ["number", "null"] }
+        }
+      },
+      "PublicComment": {
+        "type": "object",
+        "required": ["id", "name", "text", "createdAt", "up", "down", "score", "hidden"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "text": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "up": { "type": "integer" },
+          "down": { "type": "integer" },
+          "score": { "type": "integer" },
+          "hidden": { "type": "boolean" }
+        }
+      },
+      "ScoresMeta": {
+        "type": "object",
+        "required": ["generated", "source", "sheetUrl"],
+        "properties": {
+          "generated": { "type": "string", "description": "UTC generation date (YYYY-MM-DD)." },
+          "source": { "type": "string" },
+          "sheetUrl": { "type": "string", "format": "uri" }
+        }
+      },
+      "RegionToCountyMap": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "BankRegionScores": {
+        "type": "object",
+        "required": ["region", "vals", "isCore", "parent", "nonGeo"],
+        "properties": {
+          "region": { "type": "string" },
+          "vals": {
+            "type": "array",
+            "description": "Index-aligned with parent bank's rounds[]. null means unavailable; never treat as 0.",
+            "items": { "type": ["number", "null"] }
+          },
+          "isCore": { "type": "boolean" },
+          "parent": { "type": ["string", "null"] },
+          "nonGeo": { "type": "boolean" }
+        }
+      },
+      "BankScores": {
+        "type": "object",
+        "required": ["name", "rounds", "regions", "districts"],
+        "properties": {
+          "name": { "type": "string" },
+          "rounds": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "regions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BankRegionScores" }
+          },
+          "districts": {
+            "type": "array",
+            "description": "Index-aligned with rounds[]. Each entry lists combined-district region groups sharing a cutoff.",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "ScoresDataset": {
+        "type": "object",
+        "required": ["version", "provider", "description", "meta", "regionToCounty", "banks"],
+        "properties": {
+          "version": { "type": "integer", "const": 1 },
+          "provider": { "type": "string" },
+          "description": { "type": "string" },
+          "meta": { "$ref": "#/components/schemas/ScoresMeta" },
+          "regionToCounty": { "$ref": "#/components/schemas/RegionToCountyMap" },
+          "banks": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BankScores" }
+          }
+        }
+      },
+      "InterviewQuestion": {
+        "type": "object",
+        "required": ["id", "question", "category", "tags", "difficulty", "keyPoints"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "maximum": 123 },
+          "question": { "type": "string" },
+          "category": { "type": "string" },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "top10",
+                "motivation",
+                "freshGraduate",
+                "experienced",
+                "noBankExperience",
+                "bankExperience",
+                "sales",
+                "customerService",
+                "compliance",
+                "fintech",
+                "marketNews",
+                "scenario",
+                "manager",
+                "teamwork",
+                "pressure"
+              ]
+            }
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": ["核心必練", "基礎", "情境題", "進階"]
+          },
+          "keyPoints": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "InterviewReport": {
+        "type": "object",
+        "required": ["reportId", "bank", "date", "rooms", "extras"],
+        "properties": {
+          "reportId": { "type": "string" },
+          "bank": { "type": "string" },
+          "date": { "type": "string" },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["room", "items"],
+              "properties": {
+                "room": { "type": "string" },
+                "grade": { "type": "string" },
+                "items": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "extras": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "PracticePrompt": {
+        "type": "object",
+        "required": ["id", "question", "followUp", "keyPoints"],
+        "properties": {
+          "id": { "type": "string" },
+          "room": { "type": "string" },
+          "question": { "type": "string" },
+          "followUp": { "type": "string" },
+          "keyPoints": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "InterviewDataset": {
+        "type": "object",
+        "required": ["version", "provider", "updatedAt", "title", "description", "questions", "reports", "sessions", "core"],
+        "properties": {
+          "version": { "type": "integer", "const": 1 },
+          "provider": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "questions": { "type": "array", "items": { "$ref": "#/components/schemas/InterviewQuestion" } },
+          "reports": { "type": "array", "items": { "$ref": "#/components/schemas/InterviewReport" } },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["reportId", "bank", "date", "theme", "questions"],
+              "properties": {
+                "reportId": { "type": "string" },
+                "bank": { "type": "string" },
+                "date": { "type": "string" },
+                "theme": { "type": "string" },
+                "questions": { "type": "array", "items": { "$ref": "#/components/schemas/PracticePrompt" } }
+              }
+            }
+          },
+          "core": { "type": "array", "items": { "$ref": "#/components/schemas/PracticePrompt" } }
+        }
+      },
+      "ExamVenue": {
+        "type": "object",
+        "required": ["name", "area", "address", "lat", "lng", "mrt", "googleMapsUrl"],
+        "properties": {
+          "name": { "type": "string" },
+          "area": { "type": "string", "enum": ["台北市", "板橋區", "中和區", "永和區"] },
+          "address": { "type": "string" },
+          "lat": { "type": "number" },
+          "lng": { "type": "number" },
+          "mrt": {
+            "type": "object",
+            "required": ["station", "meters", "lines"],
+            "properties": {
+              "station": { "type": "string" },
+              "meters": { "type": "integer", "description": "Straight-line distance in meters from OpenStreetMap coordinates." },
+              "lines": {
+                "type": "array",
+                "items": { "type": "string", "enum": ["red", "green", "orange", "blue", "brown", "yellow"] }
+              }
+            }
+          },
+          "googleMapsUrl": { "type": "string", "format": "uri" }
+        }
+      },
+      "VenuesDataset": {
+        "type": "object",
+        "required": ["version", "provider", "description", "areaOrder", "mrtLines", "examVenues", "reports"],
+        "properties": {
+          "version": { "type": "integer", "const": 1 },
+          "provider": { "type": "string" },
+          "description": { "type": "string" },
+          "areaOrder": { "type": "array", "items": { "type": "string" } },
+          "mrtLines": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["color", "name"],
+              "properties": {
+                "color": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            }
+          },
+          "examVenues": { "type": "array", "items": { "$ref": "#/components/schemas/ExamVenue" } },
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["reportId", "bank", "stage", "date", "roomCount", "reportedAbsentRoomCount", "reportedAbsentTotal", "rooms"],
+              "properties": {
+                "reportId": { "type": "string" },
+                "bank": { "type": "string" },
+                "stage": { "type": "string", "enum": ["written", "interview"] },
+                "date": { "type": "string" },
+                "note": { "type": "string" },
+                "roomCount": { "type": "integer" },
+                "reportedAbsentRoomCount": { "type": "integer" },
+                "reportedAbsentTotal": { "type": ["integer", "null"], "description": "Sum across rooms that reported absent counts, or null if none reported." },
+                "rooms": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["room", "questionCount"],
+                    "properties": {
+                      "room": { "type": "string" },
+                      "grade": { "type": "string" },
+                      "absent": { "type": "integer" },
+                      "note": { "type": "string" },
+                      "questionCount": { "type": "integer" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

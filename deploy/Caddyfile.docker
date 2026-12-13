@@ -20,6 +20,14 @@
 	}
 }
 
+(agent_discovery_headers) {
+	header {
+		defer
+		Link `</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </openapi.json>; rel="service-desc"; type="application/openapi+json", </llms.txt>; rel="describedby"; type="text/markdown", </.well-known/agent-skills/index.json>; rel="describedby"; type="application/json"`
+		+Vary "Accept"
+	}
+}
+
 (admin_security_headers) {
 	header {
 		Strict-Transport-Security "max-age=15552000"
@@ -60,14 +68,33 @@
 		reverse_proxy api:3000
 	}
 
-	# 經驗分享文章的動態 SEO：搜尋、AdSense 與社群預覽爬蟲會被導到 API，
+	# 經驗分享文章的動態 SEO：搜尋、AI 檢索、AdSense 與社群預覽爬蟲會被導到 API，
 	# 取得相同文章的標題、canonical 與可直接閱讀的正文；一般使用者走 SPA。
 	@articlebot {
 		path /experience/*
-		header_regexp User-Agent (?i)(googlebot|mediapartners-google|google-display-ads-bot|bingbot|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|linebot|line/|slackbot|telegram|whatsapp|discordbot|applebot|pinterest|redditbot|embedly|skypeuripreview|w3c_validator)
+		header_regexp User-Agent (?i)(googlebot|google-extended|mediapartners-google|google-display-ads-bot|bingbot|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|linebot|line/|slackbot|telegram|whatsapp|discordbot|applebot|pinterest|redditbot|embedly|skypeuripreview|w3c_validator|oai-searchbot|chatgpt-user|gptbot|claude-searchbot|claude-user|claudebot|anthropic-ai|perplexitybot|perplexity-user)
 	}
 	handle @articlebot {
 		reverse_proxy api:3000
+	}
+
+	# Markdown content negotiation: agents requesting Accept: text/markdown
+	# receive clean build-time Markdown mirrors without SPA/script overhead.
+	@markdownpage {
+		path / /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /venues /venues/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
+		header Accept *text/markdown*
+	}
+	handle @markdownpage {
+		root * /srv
+		import agent_discovery_headers
+		try_files {path}index.md {path}/index.md
+		header {
+			defer
+			Content-Type "text/markdown; charset=utf-8"
+			Cache-Control "no-cache"
+			Access-Control-Allow-Origin "*"
+		}
+		file_server
 	}
 
 	# Known public pages have a generated dist/<route>/index.html containing a
@@ -76,6 +103,7 @@
 	@publicpage path / /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /venues /venues/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
 	handle @publicpage {
 		root * /srv
+		import agent_discovery_headers
 		try_files {path} {path}/index.html
 		header Cache-Control "no-cache"
 		file_server
@@ -89,6 +117,34 @@
 		rewrite * /experience/index.html
 		header Cache-Control "no-cache"
 		file_server
+	}
+
+	# RFC 9727 API Catalog (extensionless JSON linkset with profile media type).
+	@apicatalog path /.well-known/api-catalog
+	handle @apicatalog {
+		root * /srv
+		header {
+			defer
+			Content-Type `application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"`
+			Cache-Control "no-cache"
+			Access-Control-Allow-Origin "*"
+		}
+		file_server
+	}
+
+	# Public read-only agent docs & datasets with open CORS and UTF-8 media types.
+	@agentmd path /skill.md /.well-known/agent-skills/*/SKILL.md
+	header @agentmd {
+		defer
+		Content-Type "text/markdown; charset=utf-8"
+		Cache-Control "no-cache"
+		Access-Control-Allow-Origin "*"
+	}
+
+	@publicdata path /llms.txt /openapi.json /.well-known/agent-skills/index.json /data/* /banks-data.json
+	header @publicdata {
+		Cache-Control "no-cache"
+		Access-Control-Allow-Origin "*"
 	}
 
 	# Unknown public paths and files are served without an SPA fallback, so a

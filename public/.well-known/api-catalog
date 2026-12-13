@@ -1,0 +1,86 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://bank-interview-advisor.com/api/calendar",
+      "service-desc": [
+        {
+          "href": "https://bank-interview-advisor.com/openapi.json",
+          "type": "application/openapi+json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://bank-interview-advisor.com/llms.txt",
+          "type": "text/markdown"
+        },
+        {
+          "href": "https://bank-interview-advisor.com/methodology",
+          "type": "text/html"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://bank-interview-advisor.com/api/health",
+          "type": "application/json"
+        }
+      ]
+    },
+    {
+      "anchor": "https://bank-interview-advisor.com/data/scores.v1.json",
+      "service-desc": [
+        {
+          "href": "https://bank-interview-advisor.com/openapi.json",
+          "type": "application/openapi+json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://bank-interview-advisor.com/llms.txt",
+          "type": "text/markdown"
+        },
+        {
+          "href": "https://bank-interview-advisor.com/scores-map",
+          "type": "text/html"
+        }
+      ]
+    },
+    {
+      "anchor": "https://bank-interview-advisor.com/data/interviews.v1.json",
+      "service-desc": [
+        {
+          "href": "https://bank-interview-advisor.com/openapi.json",
+          "type": "application/openapi+json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://bank-interview-advisor.com/llms.txt",
+          "type": "text/markdown"
+        },
+        {
+          "href": "https://bank-interview-advisor.com/selector",
+          "type": "text/html"
+        }
+      ]
+    },
+    {
+      "anchor": "https://bank-interview-advisor.com/data/venues.v1.json",
+      "service-desc": [
+        {
+          "href": "https://bank-interview-advisor.com/openapi.json",
+          "type": "application/openapi+json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://bank-interview-advisor.com/llms.txt",
+          "type": "text/markdown"
+        },
+        {
+          "href": "https://bank-interview-advisor.com/venues",
+          "type": "text/html"
+        }
+      ]
+    }
+  ]
+}

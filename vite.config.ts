@@ -2,9 +2,15 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
 import { interviewData, interviewDataPath } from './src/data/interviewData.ts';
+import { scoresData, scoresDataPath } from './src/data/scoresData.ts';
+import { venuesData, venuesDataPath } from './src/data/venuesData.ts';
 import { isPublicPathEnabled } from './src/data/publicFeatures.ts';
 
-const catalogJson = JSON.stringify(interviewData, null, 2);
+const staticDataFeeds = new Map<string, string>([
+  [interviewDataPath, JSON.stringify(interviewData, null, 2)],
+  [scoresDataPath, JSON.stringify(scoresData)],
+  [venuesDataPath, JSON.stringify(venuesData, null, 2)],
+]);
 
 const checkPublicPath: Connect.NextHandleFunction = (req, res, next) => {
   if (isPublicPathEnabled(req.url?.split('?')[0] ?? '/')) return next();
@@ -25,16 +31,20 @@ export default defineConfig({
       },
     },
     {
-      name: 'public-interview-data',
+      name: 'public-data-feeds',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
-          if (req.url?.split('?')[0] !== interviewDataPath) return next();
+          const payload = staticDataFeeds.get(req.url?.split('?')[0] ?? '');
+          if (!payload) return next();
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
-          res.end(catalogJson);
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.end(payload);
         });
       },
       generateBundle() {
-        this.emitFile({ type: 'asset', fileName: interviewDataPath.slice(1), source: catalogJson });
+        for (const [path, source] of staticDataFeeds) {
+          this.emitFile({ type: 'asset', fileName: path.slice(1), source });
+        }
       },
     },
     {

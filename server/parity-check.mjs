@@ -573,6 +573,25 @@ const main = async () => {
   eq('leaderboard score persisted', lb.find((e) => e.name === 'RoundTrip')?.score, completed.body.score);
   eq('leaderboard delete persisted (Champ gone)', lb.some((e) => e.name === 'Champ'), false);
 
+  // Public read CORS vs private/admin isolation
+  const calGet = await fetch(`${srv.base}/api/calendar`);
+  const calOpt = await fetch(`${srv.base}/api/calendar`, { method: 'OPTIONS' });
+  const secCfg = await fetch(`${srv.base}/api/security-config`);
+  const admGet = await fetch(`${srv.base}/api/admin/calendar`, { headers: { Cookie: srv.cookie } });
+  eq('CORS allowed on public GET/OPTIONS and omitted on security-config/admin', {
+    calGetCors: calGet.headers.get('access-control-allow-origin'),
+    calOptStatus: calOpt.status,
+    calOptCors: calOpt.headers.get('access-control-allow-origin'),
+    secCfgCors: secCfg.headers.get('access-control-allow-origin'),
+    admGetCors: admGet.headers.get('access-control-allow-origin'),
+  }, {
+    calGetCors: '*',
+    calOptStatus: 204,
+    calOptCors: '*',
+    secCfgCors: null,
+    admGetCors: null,
+  });
+
   await srv.stop();
 
   console.log(`\n${failed === 0 ? '✅ PARITY OK' : '❌ PARITY FAILED'} — ${passed} passed, ${failed} failed`);

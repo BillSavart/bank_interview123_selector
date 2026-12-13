@@ -1,6 +1,6 @@
 # 公股銀行新手村
 
-> 台灣公股銀行招考的非官方資料來源。報名、資格、日期和試場請以主辦單位最新公告與准考證為準。考生回報只代表個別場次。
+> 台灣公股銀行招考的非官方資料來源。報名、資格、日期和試場請以主辦單位最新公告與准考證為準。考生回報只代表個別場次。所有公開頁皆支援 `Accept: text/markdown` 取得精簡 Markdown 版本；公開唯讀端點皆免登入且開放 CORS。
 
 ## 招考行事曆
 
@@ -19,23 +19,27 @@
 
 ## 筆試門檻
 
-- [歷年筆試門檻（GET /banks-data.json）](https://bank-interview-advisor.com/banks-data.json)
+- [歷年筆試門檻純分數版（GET /data/scores.v1.json，推薦機器查詢）](https://bank-interview-advisor.com/data/scores.v1.json)
+- [含台灣地圖 SVG 幾何版（GET /banks-data.json）](https://bank-interview-advisor.com/banks-data.json)
 - [筆試門檻地圖](https://bank-interview-advisor.com/scores-map)
 
 更新頻率：每次建置從來源試算表重新產生，包含每日台北時間 04:00 的排程與程式更新後的部署。實際分數依來源表更新。meta.generated 是產檔日期（UTC），meta.source、meta.sheetUrl 說明來源。
 
+- **查詢分數請優先讀取 `/data/scores.v1.json`**（僅約 35 KB，不含 `/banks-data.json` 約 88 KB 的縣市 SVG 多邊形 `map`）。
 - banks[] 每筆代表一家銀行，name 是行名，rounds[] 是該行的民國年及招考梯次標籤，regions[] 是各考區或類組。不同銀行的索引不共用。
 - regions[].region 是名稱。vals[i] 是同一家銀行 rounds[i] 的筆試門檻分數。null 表示無可用分數，請勿當作 0 或自行補值。
 - districts[i] 是該梯次的合併考區清單，每組列出共用門檻的考區名稱。isCore 表示可直接對應地圖的主要考區，parent 是所屬主要考區或 null，nonGeo 表示非地理類組。
-- regionToCounty 將主要考區名稱對應至縣市陣列。map 的 width、height、counties、centroids、polys 用於繪製地圖。比較分數時請保留銀行、梯次與考區，不同職組的分數未必可直接比較。
+- regionToCounty 將主要考區名稱對應至縣市陣列。`/banks-data.json` 另含 map 的 width、height、counties、centroids、polys 用於繪製地圖。比較分數時請保留銀行、梯次與考區，不同職組的分數未必可直接比較。
 
 ## 試場資訊
 
+- [考場交通、捷運距離與缺考／試場備註（GET /data/venues.v1.json）](https://bank-interview-advisor.com/data/venues.v1.json)
 - [試場資訊頁面（/venues）](https://bank-interview-advisor.com/venues)
 
 更新頻率：站方取得考生回報或更正、整理後隨網站部署更新，無固定週期。
 
-頁面提供試場地圖、地址、交通與各行招考場次，筆試包含缺考統計，面試包含各試場回報。查詢面試回報的結構化資料請讀取下方題庫的 reports。題庫未涵蓋試場交通與筆試缺考統計。
+- `examVenues[]` 收錄雙北常用考場（`name`、`area`、`address`、`lat`、`lng`、`mrt` 最近捷運站直線公尺與路線代碼、`googleMapsUrl`），路線代碼對照表在 `mrtLines`。正式試場仍以准考證為準。
+- `reports[]` 收錄各場次（`stage` 為 `written` 筆試或 `interview` 面試）的試場數量、考生回報缺考統計（`reportedAbsentTotal` 為 `null` 表示該場次無缺考回報，請勿當作 0）與各試場備註（`rooms[].note`、`rooms[].absent`）。對應的面試考題請讀取下方 `/data/interviews.v1.json` 並以 `reportId` 關聯。
 
 ## 公股銀行口試練習室
 
@@ -48,6 +52,14 @@
 - reports[] 是考生回報。reportId 是場次識別碼，bank 是銀行，date 是面試日期。rooms[] 包含 room（試場）、grade（職等，若有）與 items[]（考題、流程或個別觀察）。extras[] 是未分配到試場的補充回報。rooms 為空時仍要讀取 extras。回報內容未必是逐字考題。
 - sessions[] 是依回報改寫的練習題組。用 reportId 對應 reports[]，bank、date 指明場次，theme 是主題。questions[] 各含 id、question、followUp（追問）、keyPoints，另可有 room。引用時請區分改寫題和考生原始回報。
 - core[] 是不限定場次的通用練習題，含 id、question、followUp、keyPoints。
+
+## Agent Skill 與 API 規格
+
+- [Agent Skills 探索索引（/.well-known/agent-skills/index.json）](https://bank-interview-advisor.com/.well-known/agent-skills/index.json)
+- [公股銀行新手村操作指南（SKILL.md）](https://bank-interview-advisor.com/.well-known/agent-skills/bank-interview-advisor/SKILL.md)
+- [根目錄別名（/skill.md）](https://bank-interview-advisor.com/skill.md)
+- [API Catalog（RFC 9727 /.well-known/api-catalog）](https://bank-interview-advisor.com/.well-known/api-catalog)
+- [OpenAPI 3.1 公開唯讀規格（/openapi.json）](https://bank-interview-advisor.com/openapi.json)
 
 ## 資料說明
 
