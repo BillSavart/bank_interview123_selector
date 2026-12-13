@@ -52,7 +52,7 @@
 	# line out (or use the host deploy/Caddyfile) for that.
 	tls /certs/origin.pem /certs/origin.key
 
-	@private path /api/admin /api/admin/* /admin.html
+	@private path /api/admin /api/admin/* /api/sync-calendar /admin.html
 	handle @private {
 		respond 404
 	}
@@ -166,7 +166,7 @@
 	# a wildcard, or add the admin host when generating it). See note above.
 	tls /certs/origin.pem /certs/origin.key
 
-	@adminapi path /api/admin/* /api/health
+	@adminapi path /api/admin/* /api/sync-calendar /api/health
 	handle @adminapi {
 		reverse_proxy api:3000 {
 			header_up X-Bank-Client-IP {http.request.client_ip}

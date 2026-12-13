@@ -40,7 +40,7 @@ YOUR_DOMAIN {
 	encode zstd gzip
 	import public_security_headers
 
-	@private path /api/admin /api/admin/* /admin.html
+	@private path /api/admin /api/admin/* /api/sync-calendar /admin.html
 	handle @private {
 		respond 404
 	}
@@ -150,7 +150,7 @@ ADMIN_YOUR_DOMAIN {
 	encode zstd gzip
 	import admin_security_headers
 
-	@adminapi path /api/admin/* /api/health
+	@adminapi path /api/admin/* /api/sync-calendar /api/health
 	handle @adminapi {
 		reverse_proxy 127.0.0.1:3000 {
 			header_up X-Bank-Client-IP {http.request.client_ip}

@@ -44,6 +44,7 @@ verify_origin() {
   check_status "$site_host" /api/health 200 && check_status "$admin_host" /api/health 200 || return 1
   if [[ $mode == release ]]; then
     check_status "$admin_host" / 200 && check_status "$site_host" /api/admin/calendar 404 \
+      && check_status "$site_host" /api/sync-calendar 404 \
       && check_status "$admin_host" /api/admin/calendar 401 || return 1
   fi
 }

@@ -6,6 +6,7 @@
 #   DOMAIN=interview.example.com
 #   ADMIN_DOMAIN=admin.interview.example.com   # admin subdomain (add DNS record)
 #   ADMIN_TOKEN=a-long-random-secret           # gates the calendar admin API
+#   SYNC_CALENDAR_TOKEN=a-32+-char-random-key  # least-privilege Bearer token for POST /api/sync-calendar
 #   RESEND_API_KEY=re_xxx                      # optional submission email alerts
 #   SUBMISSION_NOTIFY_EMAIL=owner@example.com
 #   SUBMISSION_EMAIL_FROM=Website <notifications@send.example.com>
@@ -48,6 +49,7 @@ services:
       SITE_BASE: ${SITE_BASE:-https://bank-interview-advisor.com}
       ADMIN_BASE_URL: https://${ADMIN_DOMAIN:-admin.localhost}
       ADMIN_TOKEN: ${ADMIN_TOKEN}
+      SYNC_CALENDAR_TOKEN: ${SYNC_CALENDAR_TOKEN:-}
       VOTER_SIGNING_KEY: ${VOTER_SIGNING_KEY:-}
       TRUST_PROXY: "1"
       RESEND_API_KEY: ${RESEND_API_KEY:-}

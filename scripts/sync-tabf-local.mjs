@@ -2,6 +2,7 @@
 // and push the parsed events to the GCP VM's deploy/sync-calendar.sh over SSH.
 //
 // Usage:
+//   SYNC_CALENDAR_TOKEN=<token> npm run sync:calendar      # push via least-privilege Bearer API POST /api/sync-calendar (or save in .env.local)
 //   VM=billwang_tech@<VM_IP> npm run sync:calendar         # push over ssh (or save VM= and optional SSH_KEY= in .env.local)
 //   ADMIN_TOKEN=<token> npm run sync:calendar              # push directly to https://admin.bank-interview-advisor.com (or save in .env.local)
 //   npm run sync:calendar                                  # reads .env.local, or falls back to gcloud compute ssh
@@ -77,6 +78,21 @@ function pushOverCommand(bin, args, payload) {
   });
 }
 
+async function pushViaSyncToken(baseUrl, token, payload) {
+  const base = baseUrl.replace(/\/$/, '');
+  const res = await fetch(`${base}/api/sync-calendar`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: payload,
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Calendar sync failed (${res.status}): ${text}`);
+  console.log(text);
+}
+
 async function pushViaAdminApi(baseUrl, token, payload) {
   const base = baseUrl.replace(/\/$/, '');
   const origin = new URL(base).origin;
@@ -127,6 +143,14 @@ async function main() {
     const localUrl = process.env.LOCAL_API_URL || 'http://127.0.0.1:3000';
     console.error(`[sync-local] pushing to local API (${localUrl})...`);
     await pushViaAdminApi(localUrl, process.env.ADMIN_TOKEN || 'local-admin', payload);
+    return;
+  }
+
+  const syncToken = (process.env.SYNC_CALENDAR_TOKEN || '').trim();
+  if (syncToken) {
+    const adminUrl = (process.env.ADMIN_URL || 'https://admin.bank-interview-advisor.com').trim();
+    console.error(`[sync-local] pushing to ${adminUrl}/api/sync-calendar via Bearer token...`);
+    await pushViaSyncToken(adminUrl, syncToken, payload);
     return;
   }
 

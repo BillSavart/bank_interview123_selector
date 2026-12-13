@@ -45,4 +45,12 @@ describe.each(configs)('$file crawler & agent routing', ({ text }) => {
     expect(publicPart).toContain('Access-Control-Allow-Origin "*"');
     expect(adminPart).not.toContain('Access-Control-Allow-Origin');
   });
+
+  it('isolates /api/sync-calendar to the admin host only', () => {
+    const [publicPart, adminPart] = text.split(/ADMIN_YOUR_DOMAIN|\{\$ADMIN_DOMAIN/);
+    const privatePath = publicPart.match(/@private path[^\n]+/)?.[0] || '';
+    const adminApiPath = adminPart.match(/@adminapi path[^\n]+/)?.[0] || '';
+    expect(privatePath).toContain('/api/sync-calendar');
+    expect(adminApiPath).toContain('/api/sync-calendar');
+  });
 });

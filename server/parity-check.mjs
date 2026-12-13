@@ -11,6 +11,7 @@
 // Run: node server/parity-check.mjs   (no production data touched — temp dir only)
 
 import { spawn } from 'node:child_process';
+import { request as httpRequest } from 'node:http';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,6 +22,7 @@ import { randomUUID } from 'node:crypto';
 import { isPublicPathEnabled } from '../src/data/publicFeatures.ts';
 
 const ADMIN = 'parity-admin-token';
+const SYNC_TOKEN = 'sync-calendar-test-token-at-least-32-chars-0123456789';
 const today = new Date().toISOString().slice(0, 10);
 const later = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const interviewSittings = [
@@ -212,6 +214,7 @@ const startServer = async (env, entry = allFeaturesApi) => {
   const p = spawn(process.execPath, [entry], {
     env: {
       PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'test', ADMIN_TOKEN: ADMIN,
+      SYNC_CALENDAR_TOKEN: SYNC_TOKEN,
       COMMENT_MIN_INTERVAL_MS: '0', COMMENT_MAX_PER_WINDOW: '1000000', ...env,
     },
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -595,6 +598,113 @@ const main = async () => {
     calOptCors: '*',
     secCfgCors: null,
     admGetCors: null,
+  });
+
+  // Bearer-authenticated POST /api/sync-calendar (405 / 401 / 200 idempotent / 429 / no CORS)
+  const syncPayload = {
+    events: [
+      {
+        org: '高雄銀行115年第6次新進人員甄選',
+        link: 'https://svc.tabf.org.tw/115bok01/',
+        signupStart: today,
+        signupEnd: later,
+        writtenExam: later,
+      },
+    ],
+  };
+  const syncGetRes = await fetch(`${srv.base}/api/sync-calendar`);
+  const syncNoAuth = await fetch(`${srv.base}/api/sync-calendar`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(syncPayload),
+  });
+  const syncBadAuth = await fetch(`${srv.base}/api/sync-calendar`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer wrong-token-000000000000000000000000' },
+    body: JSON.stringify(syncPayload),
+  });
+  const syncFirstRes = await fetch(`${srv.base}/api/sync-calendar`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${SYNC_TOKEN}` },
+    body: JSON.stringify(syncPayload),
+  });
+  const syncFirstBody = await syncFirstRes.json();
+  // Hold request #4 open mid-body to exercise the 409 concurrency lock on request #5.
+  const secondJson = JSON.stringify(syncPayload);
+  const { secondStatus, secondBody, concurrentStatus } = await new Promise((resolve, reject) => {
+    const reqUrl = new URL(`${srv.base}/api/sync-calendar`);
+    const slowReq = httpRequest(
+      {
+        hostname: reqUrl.hostname,
+        port: reqUrl.port,
+        path: reqUrl.pathname,
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${SYNC_TOKEN}`,
+          'content-length': Buffer.byteLength(secondJson),
+        },
+      },
+      (res) => {
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => { data += chunk; });
+        res.on('end', () => resolve({ secondStatus: res.statusCode, secondBody: JSON.parse(data), concurrentStatus: overlapStatus }));
+      },
+    );
+    let overlapStatus = null;
+    slowReq.on('error', reject);
+    slowReq.write(secondJson.slice(0, 10));
+    setTimeout(async () => {
+      try {
+        const overlap = await fetch(`${srv.base}/api/sync-calendar`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${SYNC_TOKEN}` },
+          body: secondJson,
+        });
+        overlapStatus = overlap.status;
+      } catch (err) {
+        reject(err);
+        return;
+      }
+      slowReq.end(secondJson.slice(10));
+    }, 60);
+  });
+  const syncSixthRes = await fetch(`${srv.base}/api/sync-calendar`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${SYNC_TOKEN}` },
+    body: JSON.stringify(syncPayload),
+  });
+  eq('POST /api/sync-calendar enforces method, Bearer auth, idempotency, 409 lock, Taipei ranAt, 429 rate limit, and no CORS', {
+    getMethodStatus: syncGetRes.status,
+    noAuthStatus: syncNoAuth.status,
+    badAuthStatus: syncBadAuth.status,
+    firstStatus: syncFirstRes.status,
+    firstOk: syncFirstBody.ok,
+    firstSynced: syncFirstBody.synced,
+    firstSkipped: syncFirstBody.skipped,
+    firstHasTaipeiOffset: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(syncFirstBody.ranAt || ''),
+    firstCors: syncFirstRes.headers.get('access-control-allow-origin'),
+    secondStatus,
+    secondSynced: secondBody.synced,
+    secondSkipped: secondBody.skipped,
+    concurrentStatus,
+    sixthRateLimited: syncSixthRes.status,
+  }, {
+    getMethodStatus: 405,
+    noAuthStatus: 401,
+    badAuthStatus: 401,
+    firstStatus: 200,
+    firstOk: true,
+    firstSynced: [{ org: '高雄銀行115年第6次新進人員甄選', link: 'https://svc.tabf.org.tw/115bok01/' }],
+    firstSkipped: 0,
+    firstHasTaipeiOffset: true,
+    firstCors: null,
+    secondStatus: 200,
+    secondSynced: [],
+    secondSkipped: 1,
+    concurrentStatus: 409,
+    sixthRateLimited: 429,
   });
 
   await srv.stop();

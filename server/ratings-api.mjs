@@ -3,12 +3,13 @@ import { applyScheduleDates, calendarScheduleFields, calendarTimeZone } from './
 import { isPublicPathEnabled } from '../src/data/publicFeatures.ts';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import { openDb, calendarColumns, calendarEventColumns } from './db.mjs';
 import { createSubmissionEmailNotifier } from './submission-email.mjs';
 import { createTurnstileVerifier } from './turnstile.mjs';
 import { createAdminSessions } from './admin-session.mjs';
+import { createBearerVerifier } from './sync-auth.mjs';
 import { createRateLimit } from './rate-limit.mjs';
 import { createVoterSessions } from './voter-session.mjs';
 import { createGameRounds } from './game-rounds.mjs';
@@ -101,8 +102,15 @@ if (production && (!adminOrigin || new URL(adminOrigin).protocol !== 'https:')) 
   throw new Error('Production requires an HTTPS ADMIN_BASE_URL');
 }
 const adminSessions = createAdminSessions({ token: process.env.ADMIN_TOKEN || '', origin: adminOrigin });
+const syncTokenVerifier = createBearerVerifier(process.env.SYNC_CALENDAR_TOKEN || '');
+if (syncTokenVerifier.tooShort) {
+  console.warn('[sync-calendar] disabled; SYNC_CALENDAR_TOKEN must be at least 32 characters');
+}
 const allowAdminLogin = createRateLimit({ windowMs: 60_000, limit: 8 });
 const allowGlobalAdminLogin = createRateLimit({ windowMs: 60_000, limit: 60 });
+const allowCalendarSync = createRateLimit({ windowMs: 60_000, limit: 5 });
+const allowGlobalCalendarSync = createRateLimit({ windowMs: 60_000, limit: 20 });
+let calendarSyncInFlight = false;
 const trustProxy = process.env.TRUST_PROXY === '1';
 const voterSessions = createVoterSessions({
   secret: process.env.VOTER_SIGNING_KEY || process.env.ADMIN_TOKEN || randomBytes(32),
@@ -1556,6 +1564,149 @@ const isPublicReadApiPath = (pathname) =>
   parseCommentQuestionId(pathname) !== null ||
   parsePostCommentId(pathname) !== null;
 
+// Shared idempotent calendar upsert engine used by both POST /api/admin/calendar/sync
+// and POST /api/sync-calendar (Bearer token). Never deletes missing events, protects
+// manually edited/deleted records, and deduplicates by externalKey or TABF link slug.
+async function applyCalendarSync(body, { defaultSource = '', inferExternalKeyFromLink = false } = {}) {
+  const rawSource = typeof body.source === 'string' && body.source.trim() ? body.source : defaultSource;
+  const source = typeof rawSource === 'string' ? rawSource.trim().toLowerCase() : '';
+  if (!/^[a-z0-9_-]{1,32}$/.test(source)) {
+    return { ok: false, status: 400, error: 'source 格式不正確' };
+  }
+  if (!Array.isArray(body.events) || body.events.length === 0 || body.events.length > maxSyncEvents) {
+    return { ok: false, status: 400, error: `events 必須為 1～${maxSyncEvents} 筆陣列` };
+  }
+
+  const now = new Date().toISOString();
+  const summary = {
+    source,
+    received: body.events.length,
+    created: 0,
+    updated: 0,
+    unchanged: 0,
+    skippedOutOfWindow: 0,
+    skippedManual: 0,
+    skippedSuppressed: 0,
+    skippedInvalid: 0,
+    retainedIncomplete: 0,
+    total: 0,
+  };
+  const synced = [];
+  const updated = [];
+
+  const seenKeys = new Set();
+  let dirty = pruneSuppressedCalendar() + pruneAlertedCalendar() > 0;
+
+  for (const rawItem of body.events) {
+    if (!rawItem || typeof rawItem !== 'object') {
+      summary.skippedInvalid += 1;
+      continue;
+    }
+
+    const fields = cleanCalendarInput(rawItem);
+    let externalKey = typeof rawItem.externalKey === 'string' ? rawItem.externalKey.trim().toLowerCase() : '';
+    if (!externalKey && inferExternalKeyFromLink && fields.link) {
+      const tabfSlug = extractTabfSlugFromLink(fields.link);
+      externalKey = tabfSlug
+        ? `${source}:${tabfSlug}`
+        : `${source}:url-${createHash('sha256').update(fields.link, 'utf8').digest('hex').slice(0, 16)}`;
+    }
+    if (
+      !externalKey.startsWith(`${source}:`) ||
+      !/^[a-z0-9_:-]{3,80}$/.test(externalKey) ||
+      seenKeys.has(externalKey)
+    ) {
+      summary.skippedInvalid += 1;
+      continue;
+    }
+    seenKeys.add(externalKey);
+
+    const scheduleDetails = cleanScheduleDetails(rawItem.scheduleDetails);
+    const hasValidDates = calendarDateFields.every((f) => validDateValue(fields[f]));
+    const hasAtLeastOneDate = calendarDates({ ...fields, scheduleDetails }).length > 0;
+    if (!fields.org || !hasValidDates || !hasAtLeastOneDate) {
+      summary.skippedInvalid += 1;
+      continue;
+    }
+    applyScheduleDates(fields, scheduleDetails);
+    // Record every valid seen exam key so aged-out or already-synced exams
+    // do not trigger false "new exam" email alerts later.
+    if (!calendarAlerted.has(externalKey)) {
+      calendarAlerted.set(externalKey, now);
+      dirty = true;
+    }
+    if (!eventInWindow({ ...fields, scheduleDetails })) {
+      summary.skippedOutOfWindow += 1;
+      continue;
+    }
+    if (calendarSuppressed.has(externalKey)) {
+      summary.skippedSuppressed += 1;
+      continue;
+    }
+
+    const incomingTabfSlug = source === 'tabf' ? extractTabfSlugFromLink(fields.link) || externalKey.slice('tabf:'.length) : null;
+    const existing = calendarEvents.find(
+      (e) =>
+        (e.externalKey && e.externalKey === externalKey) ||
+        (incomingTabfSlug && extractTabfSlugFromLink(e.link) === incomingTabfSlug),
+    );
+
+    if (existing) {
+      // Never overwrite admin-authored or admin-edited events.
+      if (existing.manualEdited || !existing.externalKey) {
+        summary.skippedManual += 1;
+        continue;
+      }
+      const { details, retainedKinds } = mergeScheduleDetails(existing.scheduleDetails, scheduleDetails);
+      const retainedDates = calendarDateFields.filter((f) => !fields[f] && existing[f]);
+      for (const field of retainedDates) fields[field] = existing[field];
+      applyScheduleDates(fields, details);
+      if (retainedDates.length || retainedKinds.size) {
+        fields.note ||= existing.note;
+        summary.retainedIncomplete += 1;
+      }
+      fields.link ||= existing.link;
+      const changed = calendarFields.some((f) => existing[f] !== fields[f]) ||
+        JSON.stringify(existing.scheduleDetails) !== JSON.stringify(details);
+      if (!changed) {
+        summary.unchanged += 1;
+        continue;
+      }
+      Object.assign(existing, fields, { scheduleDetails: details, updatedAt: now });
+      summary.updated += 1;
+      updated.push({ org: existing.org, link: existing.link });
+      dirty = true;
+      continue;
+    }
+
+    if (calendarEvents.length >= maxCalendarEvents) {
+      summary.skippedInvalid += 1;
+      continue;
+    }
+    const createdEvent = {
+      id: randomUUID(),
+      ...fields,
+      scheduleDetails,
+      externalKey,
+      manualEdited: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    calendarEvents.push(createdEvent);
+    summary.created += 1;
+    synced.push({ org: createdEvent.org, link: createdEvent.link });
+    dirty = true;
+  }
+
+  if (pruneCalendar() > 0) dirty = true;
+  if (dirty) {
+    sortCalendar(calendarEvents);
+    await persistCalendar();
+  }
+  summary.total = calendarEvents.length;
+  return { ok: true, now, summary, synced, updated };
+}
+
 await loadStore();
 await questionComments.load();
 await questionComments.loadVotes();
@@ -1588,6 +1739,68 @@ createServer(async (req, res) => {
       }
       if (['GET', 'HEAD'].includes(req.method)) {
         res.setHeader('Access-Control-Allow-Origin', '*');
+      }
+    }
+
+    // Least-privilege Bearer-authenticated calendar sync endpoint on the admin host
+    // (designed for personal AI assistants and CLI scripts without exposing ADMIN_TOKEN).
+    if (url.pathname === '/api/sync-calendar') {
+      if (!adminSessions.acceptsHost(req)) {
+        sendJson(res, 404, { error: 'not found' });
+        return;
+      }
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { ok: false, error: 'method not allowed' });
+        return;
+      }
+      const ip = getClientIp(req);
+      if (!allowCalendarSync(ip) || !allowGlobalCalendarSync('sync')) {
+        sendJson(res, 429, { ok: false, error: 'too many requests' });
+        return;
+      }
+      if (!syncTokenVerifier.verifyHeader(req.headers.authorization)) {
+        sendJson(res, 401, { ok: false, error: 'unauthorized' });
+        return;
+      }
+      if (calendarSyncInFlight) {
+        sendJson(res, 409, { ok: false, error: 'sync already in progress' });
+        return;
+      }
+      calendarSyncInFlight = true;
+      try {
+        const body = await readJsonBody(req, { maxLength: 131072 });
+        const result = await applyCalendarSync(body, { defaultSource: 'tabf', inferExternalKeyFromLink: true });
+        if (!result.ok) {
+          sendJson(res, result.status, { ok: false, error: result.error });
+          return;
+        }
+        const { summary, synced, updated, now } = result;
+        const skipped =
+          summary.unchanged +
+          summary.skippedOutOfWindow +
+          summary.skippedManual +
+          summary.skippedSuppressed +
+          summary.skippedInvalid;
+        sendJson(res, 200, {
+          ok: true,
+          synced,
+          updated,
+          skipped,
+          ranAt: publicCalendarTimestamp(now).replace(/\.\d{3}(?=\+08:00$)/, ''),
+          summary,
+        });
+        return;
+      } catch (error) {
+        const status = error?.status;
+        if (status && status >= 400 && status < 500) {
+          sendJson(res, status, { ok: false, error: error.message });
+          return;
+        }
+        console.error('[sync-calendar] failed:', error instanceof Error ? error.message : String(error));
+        sendJson(res, 500, { ok: false, error: 'calendar sync failed' });
+        return;
+      } finally {
+        calendarSyncInFlight = false;
       }
     }
 
@@ -1725,137 +1938,25 @@ createServer(async (req, res) => {
     }
 
     // Admin: idempotent upsert sync for automated scrapers (e.g., TABF).
-    // Never deletes missing events, skips events edited or deleted by an admin,
-    // and deduplicates against pre-existing manual entries via TABF link slug.
+    // Shares the exact same core upsert engine and concurrency lock as POST /api/sync-calendar.
     if (req.method === 'POST' && url.pathname === '/api/admin/calendar/sync') {
-      const body = await readJsonBody(req, { maxLength: 131072 });
-      const source = typeof body.source === 'string' ? body.source.trim().toLowerCase() : '';
-      if (!/^[a-z0-9_-]{1,32}$/.test(source)) {
-        sendJson(res, 400, { error: 'source 格式不正確' });
+      if (calendarSyncInFlight) {
+        sendJson(res, 409, { error: '行事曆同步進行中，請稍後再試' });
         return;
       }
-      if (!Array.isArray(body.events) || body.events.length === 0 || body.events.length > maxSyncEvents) {
-        sendJson(res, 400, { error: `events 必須為 1～${maxSyncEvents} 筆陣列` });
+      calendarSyncInFlight = true;
+      try {
+        const body = await readJsonBody(req, { maxLength: 131072 });
+        const result = await applyCalendarSync(body);
+        if (!result.ok) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, 200, { ok: true, summary: result.summary });
         return;
+      } finally {
+        calendarSyncInFlight = false;
       }
-
-      const now = new Date().toISOString();
-      const summary = {
-        source,
-        received: body.events.length,
-        created: 0,
-        updated: 0,
-        unchanged: 0,
-        skippedOutOfWindow: 0,
-        skippedManual: 0,
-        skippedSuppressed: 0,
-        skippedInvalid: 0,
-        retainedIncomplete: 0,
-        total: 0,
-      };
-
-      const seenKeys = new Set();
-      let dirty = pruneSuppressedCalendar() + pruneAlertedCalendar() > 0;
-
-      for (const rawItem of body.events) {
-        if (!rawItem || typeof rawItem !== 'object') {
-          summary.skippedInvalid += 1;
-          continue;
-        }
-        const externalKey = typeof rawItem.externalKey === 'string' ? rawItem.externalKey.trim().toLowerCase() : '';
-        if (
-          !externalKey.startsWith(`${source}:`) ||
-          !/^[a-z0-9_:-]{3,80}$/.test(externalKey) ||
-          seenKeys.has(externalKey)
-        ) {
-          summary.skippedInvalid += 1;
-          continue;
-        }
-        seenKeys.add(externalKey);
-
-        const fields = cleanCalendarInput(rawItem);
-        const scheduleDetails = cleanScheduleDetails(rawItem.scheduleDetails);
-        const hasValidDates = calendarDateFields.every((f) => validDateValue(fields[f]));
-        const hasAtLeastOneDate = calendarDates({ ...fields, scheduleDetails }).length > 0;
-        if (!fields.org || !hasValidDates || !hasAtLeastOneDate) {
-          summary.skippedInvalid += 1;
-          continue;
-        }
-        applyScheduleDates(fields, scheduleDetails);
-        // Record every valid seen exam key so aged-out or already-synced exams
-        // do not trigger false "new exam" email alerts later.
-        if (!calendarAlerted.has(externalKey)) {
-          calendarAlerted.set(externalKey, now);
-          dirty = true;
-        }
-        if (!eventInWindow({ ...fields, scheduleDetails })) {
-          summary.skippedOutOfWindow += 1;
-          continue;
-        }
-        if (calendarSuppressed.has(externalKey)) {
-          summary.skippedSuppressed += 1;
-          continue;
-        }
-
-        const incomingTabfSlug = source === 'tabf' ? extractTabfSlugFromLink(fields.link) || externalKey.slice('tabf:'.length) : null;
-        const existing = calendarEvents.find(
-          (e) =>
-            (e.externalKey && e.externalKey === externalKey) ||
-            (incomingTabfSlug && extractTabfSlugFromLink(e.link) === incomingTabfSlug),
-        );
-
-        if (existing) {
-          // Never overwrite admin-authored or admin-edited events.
-          if (existing.manualEdited || !existing.externalKey) {
-            summary.skippedManual += 1;
-            continue;
-          }
-          const { details, retainedKinds } = mergeScheduleDetails(existing.scheduleDetails, scheduleDetails);
-          const retainedDates = calendarDateFields.filter((f) => !fields[f] && existing[f]);
-          for (const field of retainedDates) fields[field] = existing[field];
-          applyScheduleDates(fields, details);
-          if (retainedDates.length || retainedKinds.size) {
-            fields.note ||= existing.note;
-            summary.retainedIncomplete += 1;
-          }
-          fields.link ||= existing.link;
-          const changed = calendarFields.some((f) => existing[f] !== fields[f]) ||
-            JSON.stringify(existing.scheduleDetails) !== JSON.stringify(details);
-          if (!changed) {
-            summary.unchanged += 1;
-            continue;
-          }
-          Object.assign(existing, fields, { scheduleDetails: details, updatedAt: now });
-          summary.updated += 1;
-          dirty = true;
-          continue;
-        }
-
-        if (calendarEvents.length >= maxCalendarEvents) {
-          summary.skippedInvalid += 1;
-          continue;
-        }
-        calendarEvents.push({
-          id: randomUUID(),
-          ...fields,
-          scheduleDetails,
-          externalKey,
-          manualEdited: false,
-          createdAt: now,
-          updatedAt: now,
-        });
-        summary.created += 1;
-        dirty = true;
-      }
-
-      if (pruneCalendar() > 0) dirty = true;
-      if (dirty) {
-        sortCalendar(calendarEvents);
-        await persistCalendar();
-      }
-      summary.total = calendarEvents.length;
-      sendJson(res, 200, { ok: true, summary });
-      return;
     }
 
     // Admin: check a scraped recruitment listing (e.g. TABF Exam.aspx) for unseen
