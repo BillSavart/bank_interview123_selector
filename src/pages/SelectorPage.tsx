@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   Banknote,
   ChevronDown,
@@ -19,6 +19,7 @@ import { CommentBoard } from '../components/CommentBoard';
 import { PracticeProgress } from '../components/PracticeProgress';
 import { categorySummary, defaultProfile, isProfileEmpty, scoreQuestion, tagLabels } from '../lib/scoring';
 import { fetchRatings, loadLocalScores, submitRating, type RatingMap } from '../lib/ratings';
+import { parseQuestionDeepLink } from '../lib/deepLinks';
 import {
   PRACTICE_STATUSES,
   PRACTICE_STATUS_LABEL,
@@ -99,8 +100,15 @@ function AnswerRating({ questionId, rating, myScore, isSaving, onRate }: AnswerR
   );
 }
 
+const QUESTION_ID_SET = new Set(interviewQuestions.map((question) => question.id));
+
 export function SelectorPage() {
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const linkedQuestionId = useMemo(
+    () => parseQuestionDeepLink(location.search, location.hash, QUESTION_ID_SET),
+    [location.search, location.hash],
+  );
   // A shared link (?age=…&focus=…) wins over the conditions saved on this device.
   const [initialState] = useState(() => {
     const shared = profileFromParams(searchParams);
@@ -111,7 +119,10 @@ export function SelectorPage() {
   const [activeCategory, setActiveCategory] = useState('全部');
   const [activeDifficulty, setActiveDifficulty] = useState<InterviewQuestion['difficulty'] | '全部'>('全部');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [expandedAnswers, setExpandedAnswers] = useState<Set<number>>(() => new Set());
+  const [expandedAnswers, setExpandedAnswers] = useState<Set<number>>(() =>
+    linkedQuestionId !== null ? new Set([linkedQuestionId]) : new Set(),
+  );
+  const lastScrolledQuestionRef = useRef<number | null>(null);
   const [ratings, setRatings] = useState<RatingMap>({});
   const [myScores, setMyScores] = useState<Record<number, number>>(() => loadLocalScores());
   const [savingRatings, setSavingRatings] = useState<Set<number>>(() => new Set());
@@ -125,9 +136,26 @@ export function SelectorPage() {
 
   // The shared conditions are now applied (and saved below), so drop them from the
   // address bar; a later reload then reflects whatever the user changes next.
+  // Non-profile params like ?q=12 are preserved by withoutProfileParams.
   useEffect(() => {
     if (hasProfileParams(searchParams)) setSearchParams(withoutProfileParams(searchParams), { replace: true });
   }, [searchParams, setSearchParams]);
+
+  // Deep link (/selector?q=12 or /selector#q-12): auto-expand the target question
+  // and scroll it into view once rendered.
+  useEffect(() => {
+    if (linkedQuestionId === null) {
+      lastScrolledQuestionRef.current = null;
+      return;
+    }
+    setExpandedAnswers((current) => (current.has(linkedQuestionId) ? current : new Set(current).add(linkedQuestionId)));
+    if (lastScrolledQuestionRef.current === linkedQuestionId) return;
+    lastScrolledQuestionRef.current = linkedQuestionId;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(`q-${linkedQuestionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [linkedQuestionId]);
 
   useEffect(() => {
     saveSelectorState({ profile, practiceSizeTouched });
@@ -181,11 +209,26 @@ export function SelectorPage() {
         return `${question.question} ${question.category} ${question.tags.join(' ')}`.toLowerCase().includes(normalizedKeyword);
       });
 
-    return filteredQuestions
+    const ranked = filteredQuestions
       .map((question) => (hasProfileCriteria ? scoreQuestion(question, scoringProfile) : { question, score: 0, reasons: [] }))
-      .sort((a, b) => (hasProfileCriteria ? b.score - a.score || a.question.id - b.question.id : a.question.id - b.question.id))
-      .slice(0, profile.practiceSize);
-  }, [activeCategory, activeDifficulty, keyword, onlyUnfamiliar, practice, profile]);
+      .sort((a, b) => (hasProfileCriteria ? b.score - a.score || a.question.id - b.question.id : a.question.id - b.question.id));
+
+    const sliced = ranked.slice(0, profile.practiceSize);
+    // Ensure a deep-linked question (/selector?q=87) stays reachable even when
+    // a saved practiceSize truncates the list below it.
+    if (
+      linkedQuestionId !== null &&
+      !normalizedKeyword &&
+      activeCategory === '全部' &&
+      activeDifficulty === '全部' &&
+      !onlyUnfamiliar &&
+      !sliced.some(({ question }) => question.id === linkedQuestionId)
+    ) {
+      const target = ranked.find(({ question }) => question.id === linkedQuestionId);
+      if (target) return [target, ...sliced];
+    }
+    return sliced;
+  }, [activeCategory, activeDifficulty, keyword, linkedQuestionId, onlyUnfamiliar, practice, profile]);
 
   const overviewQuestions = useMemo(() => {
     const normalizedKeyword = keyword.trim().toLowerCase();
@@ -456,9 +499,26 @@ export function SelectorPage() {
                 )}
                 {rankedQuestions.map(({ question, score, reasons }) => (
                   <Fragment key={question.id}>
-                    <article className={`question-card ${practice[question.id] ? `is-${practice[question.id]}` : ''}`}>
+                    <article
+                      id={`q-${question.id}`}
+                      className={`question-card ${practice[question.id] ? `is-${practice[question.id]}` : ''} ${linkedQuestionId === question.id ? 'is-linked' : ''}`}
+                    >
                       <div className="question-rank">
-                        <span>#{question.id}</span>
+                        <a
+                          className="question-permalink"
+                          href={`/selector?q=${question.id}`}
+                          aria-label={`第 ${question.id} 題直達連結`}
+                          onClick={(event) => {
+                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                            event.preventDefault();
+                            const next = new URLSearchParams(searchParams);
+                            next.set('q', String(question.id));
+                            setSearchParams(next, { replace: true });
+                            setExpandedAnswers((current) => new Set(current).add(question.id));
+                          }}
+                        >
+                          #{question.id}
+                        </a>
                         {practice[question.id] && <small>{PRACTICE_STATUS_LABEL[practice[question.id]]}</small>}
                       </div>
                       <div className="question-body">

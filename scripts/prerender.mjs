@@ -209,7 +209,7 @@ function renderPageData(path) {
   if (path === '/selector') {
     const link = `<p><a href="${INTERVIEWS_PATH}" type="application/json">完整口試題庫與面試回報（JSON）</a></p>`;
     const items = interviewData.questions.map(({ id, question, category }) =>
-      `<li value="${id}">${esc(question)} <small>（${esc(category)}）</small></li>`,
+      `<li id="q-${id}" value="${id}">${esc(question)} <small>（${esc(category)}）</small></li>`,
     );
     return `${link}<h2>公股銀行招考討論區 Jack／聯合哥口試題庫</h2><ol>${items.join('\n')}</ol>`;
   }

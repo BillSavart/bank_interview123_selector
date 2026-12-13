@@ -73,6 +73,15 @@ metadata:
 3. 模擬面試時逐題提問，依該題 `keyPoints` 與 `followUp` 檢視回答盲點並追問細節。
 4. **不要替考生虛構不存在的學經歷**；所有範例應引導考生改寫為自己真實可被追問的經驗。
 
+## 回覆引用與深層連結（Deep Links）
+
+回覆使用者或建立追蹤看板（例如 Muse Space）時，可附上精準直達連結，讓使用者一鍵回原站看完整明細、評分或網友留言：
+
+- 單一題目（自動展開答案與留言板）：`https://bank-interview-advisor.com/selector?q=<questions[].id>`
+- 指定面試／試場回報：`https://bank-interview-advisor.com/venues#<reportId>`
+- 指定銀行／梯次／考區筆試門檻：`https://bank-interview-advisor.com/scores-map?bank=<銀行名>&round=<梯次或latest>&region=<考區>`
+- 指定招考行事曆事件或銀行：`https://bank-interview-advisor.com/calendar?event=<events[].id>`、`https://bank-interview-advisor.com/calendar?bank=<銀行名>`
+
 ## 禁止事項
 
 - 不要將 `null` 筆試分數或 `reportedAbsentTotal === null` 詮釋為 0 或自行補值。

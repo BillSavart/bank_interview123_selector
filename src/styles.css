@@ -521,6 +521,12 @@ select {
   border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 10px 26px rgba(23, 49, 61, 0.06);
+  scroll-margin-top: 5rem;
+}
+
+.question-card.is-linked {
+  border-color: #0f7d72;
+  box-shadow: 0 0 0 3px rgba(15, 125, 114, 0.16), 0 10px 26px rgba(23, 49, 61, 0.08);
 }
 
 .question-rank {
@@ -532,10 +538,18 @@ select {
   background: #17313d;
 }
 
-.question-rank span {
+.question-rank span,
+.question-rank .question-permalink {
   color: #ffffff;
   font-size: 1.08rem;
   font-weight: 800;
+  text-decoration: none;
+}
+
+.question-rank .question-permalink:hover,
+.question-rank .question-permalink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .question-body {
@@ -2397,6 +2411,7 @@ select {
 
 .venue-report {
   margin-bottom: 2rem;
+  scroll-margin-top: 5rem;
 }
 
 .venue-report-head {

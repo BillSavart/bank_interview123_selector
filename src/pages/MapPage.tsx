@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MapPinned, FileSpreadsheet } from 'lucide-react';
 import { seriesOf } from '../series';
+import { resolveMapDeepLink } from '../lib/deepLinks';
 
 // Easy → hard. Keep the easy end saturated enough to stay distinct from grey "無資料".
 const PAL = ['#16b8a6', '#10936b', '#82b936', '#f2c12e', '#f57a1f', '#d9362f', '#8f1029'];
@@ -103,6 +105,7 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 export function MapPage() {
+  const location = useLocation();
   const [data, setData] = useState<Dataset | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [bankIdx, setBankIdx] = useState(0);
@@ -122,12 +125,23 @@ export function MapPage() {
     fetch('/banks-data.json')
       .then((r) => r.json())
       .then((d: Dataset) => {
+        const target = resolveMapDeepLink(d.banks, location.search);
         setData(d);
-        setRoundIdx(Math.max(0, (d.banks[0]?.rounds.length ?? 1) - 1));
+        setBankIdx(target.bankIdx);
+        setRoundIdx(target.roundIdx);
+        if (target.region) setSelRegion(target.region);
         setState('ready');
       })
       .catch(() => setState('error'));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!data || !location.search) return;
+    const target = resolveMapDeepLink(data.banks, location.search);
+    setBankIdx(target.bankIdx);
+    setRoundIdx(target.roundIdx);
+    if (target.region) setSelRegion(target.region);
+  }, [data, location.search]);
 
   useEffect(() => {
     if (!roundMenuOpen) return;

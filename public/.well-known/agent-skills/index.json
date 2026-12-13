@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Query Taiwan public-bank (八大公股銀行) recruitment schedules, historical written-exam cutoff scores, exam venue locations/MRT distances, the 123-question interview bank, and candidate room reports from 公股銀行新手村 (bank-interview-advisor.com). Use when answering questions about Taiwan public-bank exam dates, cutoff trends, exam venues, interview reports, or running mock interviews. Do not treat this data as an official substitute for exam brochures or admission tickets.",
       "url": "/.well-known/agent-skills/bank-interview-advisor/SKILL.md",
-      "digest": "sha256:23c24723ce412b93608745e8092a0bda5949212cd4df3c8e6200ec9ec795a940"
+      "digest": "sha256:1b7931835448ca61b131436c93e8afb12d183859b2e6d54d3ee747af8ea9b988"
     }
   ]
 }

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AlarmClock, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, List, PenLine, X } from 'lucide-react';
+import { parseCalendarDeepLink } from '../lib/deepLinks';
 import {
   fetchCalendar,
   CALENDAR_KIND_LABEL,
@@ -122,6 +124,7 @@ function layoutWeek(segments: Segment[], weekStart: Date, weekEnd: Date): Placed
 }
 
 export function CalendarPage() {
+  const location = useLocation();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [view, setView] = useState(() => {
@@ -139,6 +142,32 @@ export function CalendarPage() {
       })
       .catch(() => setState('error'));
   }, []);
+
+  useEffect(() => {
+    if (state !== 'ready' || !location.search) return;
+    const { eventId, banks: linkedBanks } = parseCalendarDeepLink(location.search);
+    if (linkedBanks.length) {
+      const available = listBanks(events);
+      const valid = linkedBanks.filter((name) => available.includes(name));
+      if (valid.length) setPrefs((current) => ({ ...current, banks: valid }));
+    }
+    if (eventId) {
+      const target = events.find((ev) => ev.id === eventId);
+      if (target) {
+        setSelected(target);
+        const firstDate = getSchedule(target)[0]?.start;
+        const parsed = firstDate ? parseYMD(firstDate) : null;
+        if (parsed) {
+          const now = new Date();
+          const base = now.getFullYear() * 12 + now.getMonth();
+          const targetMonth = parsed.getFullYear() * 12 + parsed.getMonth();
+          if (targetMonth >= base - 1 && targetMonth <= base + 3) {
+            setView(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+          }
+        }
+      }
+    }
+  }, [state, events, location.search]);
 
   useEffect(() => {
     savePrefs(prefs);

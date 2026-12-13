@@ -53,6 +53,13 @@
 - sessions[] 是依回報改寫的練習題組。用 reportId 對應 reports[]，bank、date 指明場次，theme 是主題。questions[] 各含 id、question、followUp（追問）、keyPoints，另可有 room。引用時請區分改寫題和考生原始回報。
 - core[] 是不限定場次的通用練習題，含 id、question、followUp、keyPoints。
 
+## 網頁深層連結（Deep Links）
+
+- 單一題目（自動展開答案、評分與留言）：`https://bank-interview-advisor.com/selector?q=<id>`（亦支援 `#q-<id>`，`id` 為 1–123）
+- 特定招考試場回報：`https://bank-interview-advisor.com/venues#<reportId>`（亦支援 `?report=<reportId>` 或 `#all`）
+- 指定銀行／梯次／考區門檻地圖：`https://bank-interview-advisor.com/scores-map?bank=<銀行>&round=<梯次或latest>&region=<考區>`
+- 指定招考行事曆事件或銀行：`https://bank-interview-advisor.com/calendar?event=<events[].id>` 或 `?bank=<銀行>`
+
 ## Agent Skill 與 API 規格
 
 - [Agent Skills 探索索引（/.well-known/agent-skills/index.json）](https://bank-interview-advisor.com/.well-known/agent-skills/index.json)

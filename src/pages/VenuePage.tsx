@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2,
   ChevronDown,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { VENUE_REPORTS, type VenueReport, type VenueStage } from '../data/venues';
 import { VenueMap } from '../components/VenueMap';
+import { parseVenueDeepLink } from '../lib/deepLinks';
 
 const STAGE_LABEL: Record<VenueStage, string> = { written: '筆試', interview: '面試' };
 
@@ -21,10 +23,18 @@ function formatDate(iso: string): string {
 }
 
 export function VenuePage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   // 由新到舊排序，最新的招考排在最前面。
   const reports = useMemo(
     () => [...VENUE_REPORTS].sort((a, b) => b.date.localeCompare(a.date)),
     [],
+  );
+  const reportIdSet = useMemo(() => new Set(reports.map((r) => r.id)), [reports]);
+  const urlTarget = useMemo(
+    () => parseVenueDeepLink(location.search, location.hash, reportIdSet),
+    [location.search, location.hash, reportIdSet],
   );
 
   // 依銀行分組（保留新到舊順序），選單以「銀行 → 各場次」兩層呈現，資料變多時可收合。
@@ -38,12 +48,39 @@ export function VenuePage() {
     return Array.from(map, ([bank, items]) => ({ bank, items }));
   }, [reports]);
 
-  // 左側選單選到的那一場；'all' = 顯示全部。預設停在最新一場。
-  const [selected, setSelected] = useState<string>(reports[0]?.id ?? 'all');
+  // 左側選單選到的那一場；'all' = 顯示全部。若有 deep link (#<id> / ?report=<id>) 優先定位。
+  const [selected, setSelected] = useState<string>(() => urlTarget ?? reports[0]?.id ?? 'all');
   // 預設只展開「目前選到那一場」所屬的銀行，其餘收合。
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
-    reports[0] ? { [reports[0].bank]: true } : {},
-  );
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
+    const initialId = urlTarget ?? reports[0]?.id;
+    const target = initialId && initialId !== 'all' ? reports.find((r) => r.id === initialId) : reports[0];
+    return target ? { [target.bank]: true } : {};
+  });
+  const skipNextScrollRef = useRef(false);
+
+  useEffect(() => {
+    if (!urlTarget) return;
+    setSelected(urlTarget);
+    if (urlTarget !== 'all') {
+      const target = reports.find((r) => r.id === urlTarget);
+      if (target) setExpanded((prev) => (prev[target.bank] ? prev : { ...prev, [target.bank]: true }));
+      if (skipNextScrollRef.current) {
+        skipNextScrollRef.current = false;
+        return;
+      }
+      const frame = window.requestAnimationFrame(() => {
+        document.getElementById(urlTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    skipNextScrollRef.current = false;
+  }, [urlTarget, reports]);
+
+  const selectReport = (id: string) => {
+    skipNextScrollRef.current = true;
+    setSelected(id);
+    navigate({ pathname: location.pathname, hash: `#${id}` }, { replace: true });
+  };
 
   const visible = selected === 'all' ? reports : reports.filter((r) => r.id === selected);
   const toggle = (bank: string) => setExpanded((prev) => ({ ...prev, [bank]: !prev[bank] }));
@@ -73,7 +110,7 @@ export function VenuePage() {
           <button
             type="button"
             className={`venue-menu-all ${selected === 'all' ? 'is-active' : ''}`}
-            onClick={() => setSelected('all')}
+            onClick={() => selectReport('all')}
           >
             <span>全部場次</span>
             <span className="venue-menu-count">{reports.length}</span>
@@ -96,7 +133,7 @@ export function VenuePage() {
                         key={r.id}
                         type="button"
                         className={`venue-menu-date ${selected === r.id ? 'is-active' : ''}`}
-                        onClick={() => setSelected(r.id)}
+                        onClick={() => selectReport(r.id)}
                       >
                         <span className={`venue-stagetag stage-${r.stage}`}>{STAGE_LABEL[r.stage]}</span>
                         {formatDate(r.date)}
