@@ -1,9 +1,9 @@
 // Public availability only. Re-enable here and rebuild web + API together.
 // Never use these flags to filter stored records, migrations, or backups.
 export const publicFeatures = {
-  experience: false,
-  salary: false,
-  games: false,
+  experience: true,
+  salary: true,
+  games: true,
 };
 
 export function isPublicPathEnabled(pathname: string) {

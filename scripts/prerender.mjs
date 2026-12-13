@@ -56,6 +56,9 @@ const NAV_LINKS = [
   ['/scores-map', '筆試門檻'],
   ['/venues', '試場資訊'],
   ['/experience', '經驗分享'],
+  ['/salary', '年薪計算機'],
+  ['/number-trainer', '大寫數字訓練器'],
+  ['/check-game', '支票審查員'],
   ['/methodology', '資料方法'],
 ].filter(([path]) => isPublicPathEnabled(path));
 

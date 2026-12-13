@@ -53,6 +53,20 @@
 - sessions[] 是依回報改寫的練習題組。用 reportId 對應 reports[]，bank、date 指明場次，theme 是主題。questions[] 各含 id、question、followUp（追問）、keyPoints，另可有 room。引用時請區分改寫題和考生原始回報。
 - core[] 是不限定場次的通用練習題，含 id、question、followUp、keyPoints。
 
+## 經驗分享
+
+- [經驗分享頁面](https://bank-interview-advisor.com/experience)
+- [已公開文章（GET /api/posts）](https://bank-interview-advisor.com/api/posts)
+
+更新頻率：站方發布文章、通過投稿審核或編輯文章時更新，無固定週期。
+
+- API 回傳 `posts[]`，只包含公開文章。`category` 為 `exam`（考試篇）或 `work`（工作篇），`title` 為標題，`author` 為作者，`content` 為正文。
+- 引用時可用 `/experience/<id>` 連回原文，並註明內容屬作者個人經驗。
+
+## 年薪計算機
+
+- [年薪計算機](https://bank-interview-advisor.com/salary) 可設定 1～30 年年資，試算累計薪資、當年年薪與平均月領。試算採頁面列出的起薪、調薪、升等與獎金等假設，實際薪資以各銀行聘僱條件為準。
+
 ## 網頁深層連結（Deep Links）
 
 - 單一題目（自動展開答案、評分與留言）：`https://bank-interview-advisor.com/selector?q=<id>`（亦支援 `#q-<id>`，`id` 為 1–123）

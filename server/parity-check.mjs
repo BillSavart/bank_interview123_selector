@@ -325,12 +325,17 @@ const main = async () => {
   }, { kinds: ['signup', 'upload', 'written'], start: today, end: `${later}T17:00:00+08:00`, deadline: `${later}T17:00:00+08:00` });
   const editable = (await getJson(current.base, '/api/admin/calendar', current.cookie)).body.events[0];
   eq('public formatting does not change editable records', [editable.signupEnd, editable.scheduleDetails.length], [`${later} 17:00`, 1]);
-  for (const path of [
-    '/api/posts', `/api/posts/${POST1}`, `/api/post-comments/${POST1}`, '/api/sitemap-posts.xml',
-    `/experience/${POST1}`, '/e/aaaaaa', '/api/checkgame/leaderboard', '/api/numbergame/leaderboard',
-  ].filter((path) => !isPublicPathEnabled(path))) {
+  for (const [path, enabledStatus] of [
+    ['/api/posts', 200], [`/api/posts/${POST1}`, 200], [`/api/post-comments/${POST1}`, 200],
+    ['/api/sitemap-posts.xml', 200], [`/experience/${POST1}`, 200], ['/e/aaaaaa', 302],
+    ['/api/checkgame/leaderboard', 200], ['/api/numbergame/leaderboard', 200],
+  ]) {
+    const enabled = isPublicPathEnabled(path);
     const response = await fetch(current.base + path, { redirect: 'manual' });
-    eq(`paused GET ${path}`, response.status, 404);
+    eq(`${enabled ? 'public' : 'paused'} GET ${path}`, response.status, enabled ? enabledStatus : 404);
+    if (enabled && enabledStatus === 302) {
+      eq('article short link points to the original post ID', response.headers.get('location'), `/experience/${POST1}`);
+    }
   }
   for (const path of [
     '/api/posts', `/api/posts/${POST1}/vote`, `/api/post-comments/${POST1}`,
