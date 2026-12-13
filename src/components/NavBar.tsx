@@ -69,7 +69,7 @@ export function NavBar() {
 
   return (
     <header className="site-nav" onKeyDown={(event) => { if (event.key === 'Escape') closeNav(); }}>
-      <div className="container site-nav-inner">
+      <nav className="container site-nav-inner" aria-label="主要導覽">
         <NavLink to="/" className="nav-brand" onClick={closeNav}>
           <img className="nav-brand-logo" src="/favicon.svg" alt="" width={28} height={28} />
           <span>公股銀行新手村</span>
@@ -84,20 +84,24 @@ export function NavBar() {
         >
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>
-        <nav id="site-links" aria-label="主要導覽" className={`nav-links ${open ? 'is-open' : ''}`}>
-          {renderGroup('exam', '考試專區', examLinks)}
-          {renderLinks(links)}
-          {gameLinks.length > 0 && renderGroup('game', '遊戲專區', gameLinks)}
-          <div className="nav-tools">
-            <a href="https://forms.gle/2Yw4mvY91sj1uKcU8" target="_blank" rel="noreferrer" onClick={closeNav}>
-              <Mail size={16} />聯絡我們
-            </a>
-            <a className="nav-pdf" href="/20260515bank123.pdf" target="_blank" rel="noreferrer" onClick={closeNav}>
-              <Download size={16} />題庫 PDF
-            </a>
+        <div id="site-links" className={`nav-panel ${open ? 'is-open' : ''}`}>
+          <div className="container nav-panel-inner">
+            <div className="nav-links">
+              {renderGroup('exam', '考試專區', examLinks)}
+              {renderLinks(links)}
+              {gameLinks.length > 0 && renderGroup('game', '遊戲專區', gameLinks)}
+            </div>
+            <div className="nav-tools">
+              <a href="https://forms.gle/2Yw4mvY91sj1uKcU8" target="_blank" rel="noreferrer" onClick={closeNav}>
+                <Mail size={16} />聯絡我們
+              </a>
+              <a className="nav-pdf" href="/20260515bank123.pdf" target="_blank" rel="noreferrer" onClick={closeNav}>
+                <Download size={16} />題庫 PDF
+              </a>
+            </div>
           </div>
-        </nav>
-      </div>
+        </div>
+      </nav>
     </header>
   );
 }
