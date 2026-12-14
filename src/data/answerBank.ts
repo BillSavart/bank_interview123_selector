@@ -93,8 +93,11 @@ export function renderStoredAnswer(question: InterviewQuestion, profile: Candida
     '答題重點：',
     ...entry.keyPoints.map((point) => `- ${point}`),
     '',
-    'ChatGPT 5.5 Thinking 示範回答：',
+    'GPT-6.3-Astra 示範回答',
     entry.answer,
+    question.category === '最新時事與財經新聞'
+      ? '（面試前請查核最新數據與政策）'
+      : '（經歷與銀行名稱請依實際情況調整）',
     ...(matchedVariants.length
       ? [
           '',
