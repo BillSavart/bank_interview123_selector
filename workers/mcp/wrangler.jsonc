@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bank-interview-advisor-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  // Route both /mcp (exact Streamable HTTP endpoint) and /mcp/* (e.g. /mcp/health).
+  // Alternative: switch to a subdomain route `{ "pattern": "mcp.bank-interview-advisor.com", "custom_domain": true }`.
+  "routes": [
+    {
+      "pattern": "bank-interview-advisor.com/mcp",
+      "zone_name": "bank-interview-advisor.com"
+    },
+    {
+      "pattern": "bank-interview-advisor.com/mcp/*",
+      "zone_name": "bank-interview-advisor.com"
+    }
+  ],
+  "vars": {
+    "ORIGIN_BASE_URL": "https://bank-interview-advisor.com",
+    "SITE_BASE_URL": "https://bank-interview-advisor.com",
+    "CACHE_TTL_CALENDAR_SECONDS": "300",
+    "CACHE_TTL_STATIC_SECONDS": "3600",
+    "RATE_LIMIT_PER_MINUTE": "60"
+  },
+  // Native Cloudflare Workers Rate Limiting binding (requires Wrangler >= 4.36).
+  // Enforced inside Worker code so 429 always returns JSON-RPC 2.0 error, never HTML.
+  "ratelimits": [
+    {
+      "name": "MCP_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ],
+  // Privacy-safe observability (tool counts, bank/region dimensions, error rates, latency).
+  "analytics_engine_datasets": [
+    {
+      "binding": "MCP_ANALYTICS",
+      "dataset": "bank_interview_mcp_metrics"
+    }
+  ]
+}

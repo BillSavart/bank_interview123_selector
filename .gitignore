@@ -242,3 +242,7 @@ __marimo__/
 
 # SQLite backups copied off the volume (VM host dir)
 sqlite-backups/
+
+# Cloudflare Workers local state (MCP Worker)
+workers/mcp/.wrangler/
+workers/mcp/node_modules/

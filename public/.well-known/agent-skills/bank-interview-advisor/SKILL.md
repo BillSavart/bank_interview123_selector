@@ -5,7 +5,7 @@ compatibility: Requires HTTPS GET access to https://bank-interview-advisor.com. 
 metadata:
   author: 公股銀行新手村
   homepage: https://bank-interview-advisor.com
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # 公股銀行新手村（bank-interview-advisor.com）使用指南
@@ -15,13 +15,14 @@ metadata:
 ## 資料定位與邊界
 
 - 本站為非官方整理工具。凡涉及報名資格、截止時間、考科、應繳文件與試場地點，一律提醒使用者以主辦單位最新公告與准考證為準。
-- 所有查詢皆走公開 `GET` 端點，不需要 API key 或登入；公開頁面也支援 `Accept: text/markdown` 直接回傳精簡 Markdown。
+- 所有查詢皆走公開 `GET` 端點或唯讀 Remote MCP Server（`POST https://bank-interview-advisor.com/mcp`，Streamable HTTP），不需要 API key 或登入；公開頁面也支援 `Accept: text/markdown` 直接回傳精簡 Markdown。
 - 不要呼叫受 Cloudflare Turnstile 保護的寫入端點（例如評分、留言、投票 `POST` API）。
 
 ## 公開端點速查
 
 | 用途 | 端點 | 格式 | 備註 |
 | --- | --- | --- | --- |
+| Remote MCP Server（唯讀工具） | `POST https://bank-interview-advisor.com/mcp` | JSON-RPC | Streamable HTTP；含 `list_recruitments`、`compare_score`、`draw_interview_questions`、`get_venue_info`、`estimate_salary` |
 | 招考行事曆 | `GET https://bank-interview-advisor.com/api/calendar` | JSON | 時區固定 `Asia/Taipei`；上個月至未來第三個月視窗 |
 | 歷年筆試門檻（推薦） | `GET https://bank-interview-advisor.com/data/scores.v1.json` | JSON | 約 35 KB 純分數資料，不含台灣地圖 SVG 幾何 |
 | 考場交通與缺考／備註 | `GET https://bank-interview-advisor.com/data/venues.v1.json` | JSON | 雙北常用考場座標、最近捷運站、試場備註與缺考回報 |

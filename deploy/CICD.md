@@ -248,3 +248,13 @@ curl -I https://你的網域
 ```
 
 首頁應能載入題庫，題目卡的「展開答案」應在前端直接顯示預製答案與評分列。
+
+## Remote MCP Worker 自動部署（Cloudflare Workers）
+
+`workers/mcp/` 由獨立的 [.github/workflows/deploy-mcp-worker.yml](../.github/workflows/deploy-mcp-worker.yml) 自動測試與部署，不經過 GCP VM 也不影響主站 Docker image：
+
+- **觸發時機**：`workers/mcp/**`、`src/lib/scoringCore.ts`、`src/lib/salary.ts`、`src/data/types.ts` 或該 workflow 異動並推上 `main`，或於 Actions 分頁手動觸發 `workflow_dispatch`；PR 僅跑測試、typecheck 與 `wrangler deploy --dry-run`。
+- **必要 GitHub Secrets**：
+  - `CLOUDFLARE_API_TOKEN`（最小權限：`Account → Workers Scripts: Edit`、`Account → Account Settings: Read`、`Zone (bank-interview-advisor.com) → Workers Routes: Edit`）
+  - `CLOUDFLARE_ACCOUNT_ID`（Cloudflare Dashboard 右側欄 Account ID）
+- **Fail-closed 與上線驗收**：缺少 Secret 時直接失敗提醒（不靜默跳過）；部署成功後自動驗收 `GET /mcp/health`、`GET /mcp`（405 JSON-RPC）與 `POST /mcp` `tools/list`。詳細步驟見 [workers/mcp/README.md](../workers/mcp/README.md)。

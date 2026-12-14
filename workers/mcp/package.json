@@ -1,0 +1,19 @@
+{
+  "name": "bank-interview-advisor-mcp",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Read-only Cloudflare Workers remote MCP server (Streamable HTTP) for 公股銀行新手村 (bank-interview-advisor.com).",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "deploy:dry-run": "wrangler deploy --dry-run",
+    "typecheck": "tsc --noEmit",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260401.0",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.50.0"
+  }
+}

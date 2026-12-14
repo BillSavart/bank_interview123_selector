@@ -81,6 +81,31 @@
           "type": "text/html"
         }
       ]
+    },
+    {
+      "anchor": "https://bank-interview-advisor.com/mcp",
+      "service-desc": [
+        {
+          "href": "https://bank-interview-advisor.com/.well-known/mcp/server-card.json",
+          "type": "application/json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://bank-interview-advisor.com/llms.txt",
+          "type": "text/markdown"
+        },
+        {
+          "href": "https://bank-interview-advisor.com/methodology",
+          "type": "text/html"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://bank-interview-advisor.com/mcp/health",
+          "type": "application/json"
+        }
+      ]
     }
   ]
 }

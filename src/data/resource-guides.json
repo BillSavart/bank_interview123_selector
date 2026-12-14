@@ -56,6 +56,18 @@
           "不保證資料永遠完整；清楚標示限制，比用推測填滿空白更重要。",
           "重大考試決策、求職選擇與財務規劃，都應再查閱官方資料並依個人條件判斷。"
         ]
+      },
+      {
+        "heading": "七、人機並行：開放資料與 AI Agent 介面",
+        "paragraphs": [
+          "本站以給考生直接操作的網頁工具為核心，同時提供唯讀、免登入的機器可讀介面，讓瀏覽器使用者與 AI 助手（例如 ChatGPT、Claude、Muse 或支援 MCP 的開發工具）可以並行使用同一份整理資料與評分公式。",
+          "所有公開頁支援 Accept: text/markdown 內容協商；唯讀資料集與規格公開於 /llms.txt、/openapi.json、/.well-known/api-catalog 與 /.well-known/agent-skills/index.json；另於 Cloudflare Workers 提供唯讀 Remote MCP Server（https://bank-interview-advisor.com/mcp），將 Agent 查詢流量與主站互動資料庫隔離，並在每次回覆附上站內深層連結，把深度練習、評分與留言討論導回網站。"
+        ],
+        "bullets": [
+          "寫入操作（評分、留言、投稿）皆維持瀏覽器端 Turnstile 驗證，不開放給 MCP 或匿名自動化呼叫。",
+          "MCP 與網頁前端共用相同的口試適配度與年薪試算公式，確保人機查詢結果一致。",
+          "無可用分數（null）、無缺考回報（null）與未標示鐘點的日期皆保留原始語意，不補 0 也不推定午夜。"
+        ]
       }
     ],
     "related": [
@@ -63,6 +75,6 @@
       { "to": "/disclaimer", "label": "閱讀內容免責聲明" },
       { "to": "/privacy", "label": "閱讀隱私權政策" }
     ],
-    "reviewed": "2026-08-11"
+    "reviewed": "2026-12-14"
   }
 }

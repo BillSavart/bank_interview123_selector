@@ -104,10 +104,14 @@ if (!venuesJson.examVenues?.length || !venuesJson.reports?.length) {
   throw new Error('check-prerender: dist/data/venues.v1.json is incomplete');
 }
 
-// Verify RFC 9727 API catalog, OpenAPI spec, and Agent Skills discovery artifacts.
+// Verify RFC 9727 API catalog, MCP server card, OpenAPI spec, and Agent Skills discovery artifacts.
 const apiCatalog = JSON.parse(await readFile(join(DIST, '.well-known/api-catalog'), 'utf8'));
-if (!Array.isArray(apiCatalog.linkset) || apiCatalog.linkset.length < 4) {
+if (!Array.isArray(apiCatalog.linkset) || apiCatalog.linkset.length < 5) {
   throw new Error('check-prerender: dist/.well-known/api-catalog is invalid');
+}
+const mcpCard = JSON.parse(await readFile(join(DIST, '.well-known/mcp/server-card.json'), 'utf8'));
+if (mcpCard.endpoint !== `${BASE}/mcp` || !Array.isArray(mcpCard.tools) || mcpCard.tools.length < 3) {
+  throw new Error('check-prerender: dist/.well-known/mcp/server-card.json is invalid');
 }
 const openapi = JSON.parse(await readFile(join(DIST, 'openapi.json'), 'utf8'));
 if (!openapi.openapi?.startsWith('3.1') || !openapi.paths?.['/api/calendar'] || !openapi.paths?.['/data/scores.v1.json']) {

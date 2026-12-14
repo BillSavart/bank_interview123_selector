@@ -10,6 +10,7 @@ import { VENUE_REPORTS } from '../src/data/venues.ts';
 const SITE_ORIGIN = 'https://bank-interview-advisor.com';
 const indexPath = new URL('../public/.well-known/agent-skills/index.json', import.meta.url);
 const apiCatalogPath = new URL('../public/.well-known/api-catalog', import.meta.url);
+const mcpCardPath = new URL('../public/.well-known/mcp/server-card.json', import.meta.url);
 const openapiPath = new URL('../public/openapi.json', import.meta.url);
 const llmsPath = new URL('../public/llms.txt', import.meta.url);
 const robotsPath = new URL('../public/robots.txt', import.meta.url);
@@ -65,12 +66,32 @@ describe('agent-friendly discovery, specs, and lightweight JSON feeds', () => {
         `${SITE_ORIGIN}/data/scores.v1.json`,
         `${SITE_ORIGIN}/data/interviews.v1.json`,
         `${SITE_ORIGIN}/data/venues.v1.json`,
+        `${SITE_ORIGIN}/mcp`,
       ]),
     );
     for (const item of catalog.linkset) {
-      expect(item['service-desc']?.[0]?.href).toBe(`${SITE_ORIGIN}/openapi.json`);
+      if (item.anchor === `${SITE_ORIGIN}/mcp`) {
+        expect(item['service-desc']?.[0]?.href).toBe(`${SITE_ORIGIN}/.well-known/mcp/server-card.json`);
+        expect(item.status?.[0]?.href).toBe(`${SITE_ORIGIN}/mcp/health`);
+      } else {
+        expect(item['service-desc']?.[0]?.href).toBe(`${SITE_ORIGIN}/openapi.json`);
+      }
       expect(item['service-doc']?.length).toBeGreaterThan(0);
     }
+
+    const mcpCard = JSON.parse(readFileSync(mcpCardPath, 'utf8'));
+    expect(mcpCard.endpoint).toBe(`${SITE_ORIGIN}/mcp`);
+    expect(mcpCard.transport?.type).toBe('streamable-http');
+    expect(mcpCard.authentication?.required).toBe(false);
+    expect(mcpCard.tools?.map((t) => t.name)).toEqual(
+      expect.arrayContaining([
+        'list_recruitments',
+        'compare_score',
+        'draw_interview_questions',
+        'get_venue_info',
+        'estimate_salary',
+      ]),
+    );
 
     const openapi = JSON.parse(readFileSync(openapiPath, 'utf8'));
     expect(openapi.openapi).toBe('3.1.0');
@@ -101,8 +122,10 @@ describe('agent-friendly discovery, specs, and lightweight JSON feeds', () => {
     expect(llmsText).toContain(`${SITE_ORIGIN}/data/scores.v1.json`);
     expect(llmsText).toContain(`${SITE_ORIGIN}/data/venues.v1.json`);
     expect(llmsText).toContain(`${SITE_ORIGIN}/.well-known/agent-skills/index.json`);
+    expect(llmsText).toContain(`${SITE_ORIGIN}/.well-known/mcp/server-card.json`);
     expect(llmsText).toContain(`${SITE_ORIGIN}/.well-known/api-catalog`);
     expect(llmsText).toContain(`${SITE_ORIGIN}/openapi.json`);
+    expect(llmsText).toContain(`${SITE_ORIGIN}/mcp`);
 
     const docs = [
       { label: 'public/llms.txt', content: llmsText },

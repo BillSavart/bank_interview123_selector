@@ -1,0 +1,58 @@
+{
+  "serverInfo": {
+    "name": "bank-interview-advisor-mcp",
+    "title": "公股銀行新手村 MCP Server",
+    "version": "1.0.0"
+  },
+  "description": "Read-only, unauthenticated remote MCP server (Streamable HTTP) for 公股銀行新手村 (bank-interview-advisor.com), providing Taiwan public-bank recruitment schedules, historical written-exam cutoff comparisons, 123-question interview draws & personalized recommendations, exam venue info, and 1–30 year salary estimation.",
+  "endpoint": "https://bank-interview-advisor.com/mcp",
+  "healthEndpoint": "https://bank-interview-advisor.com/mcp/health",
+  "transport": {
+    "type": "streamable-http",
+    "stateless": true,
+    "protocolVersions": [
+      "2025-03-26",
+      "2025-06-18",
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  "authentication": {
+    "required": false,
+    "type": "none"
+  },
+  "capabilities": {
+    "tools": {
+      "readOnly": true,
+      "listChanged": false
+    }
+  },
+  "tools": [
+    {
+      "name": "list_recruitments",
+      "summary": "查詢台灣公股銀行招考時程、報名狀態與完整 scheduleDetails（Asia/Taipei）。"
+    },
+    {
+      "name": "compare_score",
+      "summary": "模擬分數比對八大公股銀行歷年各梯次與各考區筆試門檻（嚴格保留 null，不補 0）。"
+    },
+    {
+      "name": "draw_interview_questions",
+      "summary": "從 123 題正式口試題庫抽題或依考生背景套用網站同款規則推薦演算法。"
+    },
+    {
+      "name": "get_venue_info",
+      "summary": "查詢雙北常用考場交通、最近捷運站與試場備註／缺考回報（保留 null，不當 0）。"
+    },
+    {
+      "name": "estimate_salary",
+      "summary": "確定性試算公股銀行 1–30 年累計年薪、當年年薪、平均月領與五至九等升等節點。"
+    }
+  ],
+  "documentation": {
+    "llms": "https://bank-interview-advisor.com/llms.txt",
+    "methodology": "https://bank-interview-advisor.com/methodology",
+    "openapi": "https://bank-interview-advisor.com/openapi.json",
+    "skill": "https://bank-interview-advisor.com/.well-known/agent-skills/bank-interview-advisor/SKILL.md"
+  }
+}

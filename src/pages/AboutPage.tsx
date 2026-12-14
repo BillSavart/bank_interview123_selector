@@ -154,6 +154,26 @@ export function AboutPage() {
       )}
 
       <h2 className="about-h2">
+        <BookOpen size={18} /> 開放資料與 AI Agent 介面
+      </h2>
+      <p className="about-text">
+        除了瀏覽器端的各項互動工具，本站也提供唯讀、免登入的開放資料與{' '}
+        <a href="/.well-known/mcp/server-card.json" target="_blank" rel="noreferrer">
+          Remote MCP Server（/mcp）
+        </a>
+        、
+        <a href="/openapi.json" target="_blank" rel="noreferrer">
+          OpenAPI 3.1
+        </a>
+        {' '}與{' '}
+        <a href="/llms.txt" target="_blank" rel="noreferrer">
+          llms.txt
+        </a>
+        ，方便 AI 助手查詢招考時程、門檻落點、口試題庫、考場與年薪試算，再透過深層連結回到本站深入練習。詳細設計與資料界線見
+        <Link to="/methodology">資料來源與編輯方法</Link>。
+      </p>
+
+      <h2 className="about-h2">
         <Mail size={18} /> 聯絡我們
       </h2>
       <p className="about-text">

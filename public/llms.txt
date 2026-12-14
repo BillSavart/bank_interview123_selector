@@ -74,11 +74,26 @@
 - 指定銀行／梯次／考區門檻地圖：`https://bank-interview-advisor.com/scores-map?bank=<銀行>&round=<梯次或latest>&region=<考區>`
 - 指定招考行事曆事件或銀行：`https://bank-interview-advisor.com/calendar?event=<events[].id>` 或 `?bank=<銀行>`
 
+## Remote MCP Server
+
+- 端點：`https://bank-interview-advisor.com/mcp`（Cloudflare Workers，Stateless Streamable HTTP / JSON-RPC 2.0，免登入、免 API Key、唯讀）
+- 健康檢查：`GET https://bank-interview-advisor.com/mcp/health`
+- [MCP Server Card（/.well-known/mcp/server-card.json）](https://bank-interview-advisor.com/.well-known/mcp/server-card.json)
+
+提供五個唯讀工具（皆標註 `readOnlyHint: true`，回傳統一附 `source`、帶 UTM 的站內 `url` deep link、`disclaimer` 與 `dataUpdatedAt`）：
+
+- `list_recruitments`：查詢近期招考時程、Asia/Taipei 報名狀態（`signup_open`／`upcoming`／`closed`）與完整 `scheduleDetails`（無鐘點日期不補午夜）。
+- `compare_score`：以模擬分數比對八大行庫歷年各梯次與各考區筆試門檻（支援銀行與考區別名；`null` 嚴格標示無資料，不補 0 或內插）。
+- `draw_interview_questions`：僅從 123 題正式題庫（ID 1–123）抽題；若傳入考生背景欄位則自動套用與 `/selector` 相同的規則式推薦演算法並附推薦理由。
+- `get_venue_info`：查詢雙北常用考場地址、最近捷運站與試場備註／缺考統計（`reportedAbsentTotal` 為 `null` 表示無回報，不當 0）。
+- `estimate_salary`：以與 `/salary` 相同的固定公式確定性試算 1–30 年累計年薪、當年年薪、平均月領與升等節點。
+
 ## Agent Skill 與 API 規格
 
 - [Agent Skills 探索索引（/.well-known/agent-skills/index.json）](https://bank-interview-advisor.com/.well-known/agent-skills/index.json)
 - [公股銀行新手村操作指南（SKILL.md）](https://bank-interview-advisor.com/.well-known/agent-skills/bank-interview-advisor/SKILL.md)
 - [根目錄別名（/skill.md）](https://bank-interview-advisor.com/skill.md)
+- [Remote MCP Server Card（/.well-known/mcp/server-card.json）](https://bank-interview-advisor.com/.well-known/mcp/server-card.json)
 - [API Catalog（RFC 9727 /.well-known/api-catalog）](https://bank-interview-advisor.com/.well-known/api-catalog)
 - [OpenAPI 3.1 公開唯讀規格（/openapi.json）](https://bank-interview-advisor.com/openapi.json)
 

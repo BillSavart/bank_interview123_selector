@@ -59,6 +59,33 @@
         }
       }
     },
+    "/api/posts": {
+      "get": {
+        "operationId": "getExperiencePosts",
+        "summary": "Public candidate experience sharing articles",
+        "description": "Returns approved, visible experience sharing articles (exam or work category), ordered newest first, with aggregate vote counts.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Public experience articles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["posts"],
+                  "properties": {
+                    "posts": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/PublicPost" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ratings": {
       "get": {
         "operationId": "getQuestionRatings",
@@ -275,6 +302,23 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/CalendarEvent" }
           }
+        }
+      },
+      "PublicPost": {
+        "type": "object",
+        "required": ["id", "slug", "category", "title", "author", "content", "createdAt", "updatedAt", "up", "down", "score"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "slug": { "type": "string" },
+          "category": { "type": "string", "enum": ["exam", "work"] },
+          "title": { "type": "string" },
+          "author": { "type": "string" },
+          "content": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "up": { "type": "integer" },
+          "down": { "type": "integer" },
+          "score": { "type": "integer" }
         }
       },
       "QuestionRatingSummary": {

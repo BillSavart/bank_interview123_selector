@@ -141,7 +141,7 @@
 		Access-Control-Allow-Origin "*"
 	}
 
-	@publicdata path /llms.txt /openapi.json /.well-known/agent-skills/index.json /data/* /banks-data.json
+	@publicdata path /llms.txt /openapi.json /.well-known/agent-skills/index.json /.well-known/mcp/* /data/* /banks-data.json
 	header @publicdata {
 		Cache-Control "no-cache"
 		Access-Control-Allow-Origin "*"

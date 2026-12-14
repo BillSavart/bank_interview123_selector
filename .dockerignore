@@ -23,3 +23,5 @@ docs/interview-guide.md
 docs/interview-performance.md
 docs/performance
 scripts/perf
+workers/mcp/node_modules
+workers/mcp/.wrangler

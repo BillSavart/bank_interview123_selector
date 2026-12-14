@@ -34,3 +34,12 @@ React widget 取得的 Turnstile token 不直接代表信任。`POST /api/posts`
 server 將 token、server-only secret 與 client IP 送到 Siteverify，並驗證 hostname/action；通過後才
 執行既有 per-IP rate limit 與資料寫入。Siteverify timeout 或失敗採 fail closed，Email 也不會觸發。
 完整 sequence、failure matrix 與金鑰輪替見 [Cloudflare Turnstile：投稿與留言防濫用設計](turnstile-bot-protection.md)。
+
+## 人機並行與 Remote MCP 邊緣隔離
+
+本站同時服務「瀏覽器考生」與「AI Agent」兩條動線，但不為 Agent 犧牲人類互動功能：
+
+- **人類主站**：保留完整視覺地圖、月曆時間軸、本機練習進度、完整示範答案、社群評分／留言、經驗投稿、年薪拉桿與互動小遊戲。
+- **Agent 讀取層**：除了站內既有的 `llms.txt`、OpenAPI 3.1、`/.well-known/api-catalog`、`/.well-known/agent-skills/` 與 `Accept: text/markdown` 內容協商外，另於 `workers/mcp/` 實作唯讀 Cloudflare Workers Remote MCP Server（Streamable HTTP，掛載於 `https://bank-interview-advisor.com/mcp`）。
+- **為什麼選 Cloudflare Workers 而非塞進 e2-micro Node API**：GCP e2-micro 的 `api` container 上限僅 80 MiB 且與 SQLite 共用單一 event loop；將唯讀 MCP 隔離在 Cloudflare edge 並加短 TTL 快取（行事曆 5 分鐘、靜態 JSON 1 小時），可避免 Agent 查詢突刺影響人類主站與寫入交易。
+- **共用單一領域邏輯（Single Source of Truth）**：Worker 直接匯入 `src/lib/scoringCore.ts` 與 `src/lib/salary.ts`，確保人類網頁與 MCP 工具的口試適配度評分與年薪試算完全一致；所有 MCP 回應皆附站內 deep link 與免責聲明，將深度練習與社群互動導回人類主站。詳見 [Remote MCP Server 技術設計](mcp-server.md)。

@@ -1,0 +1,160 @@
+name: Deploy MCP Worker
+
+# Validates and deploys the standalone read-only Cloudflare Worker at workers/mcp
+# to https://bank-interview-advisor.com/mcp.
+# - Pull requests run tests, typecheck, and `wrangler deploy --dry-run` only.
+# - Pushes to main (and manual workflow_dispatch) gate on `check`, deploy via
+#   Cloudflare API Token, and run live post-deploy MCP smoke checks.
+on:
+  pull_request:
+    paths:
+      - "workers/mcp/**"
+      - "src/lib/scoringCore.ts"
+      - "src/lib/salary.ts"
+      - "src/data/types.ts"
+      - ".github/workflows/deploy-mcp-worker.yml"
+  push:
+    branches: [main]
+    paths:
+      - "workers/mcp/**"
+      - "src/lib/scoringCore.ts"
+      - "src/lib/salary.ts"
+      - "src/data/types.ts"
+      - ".github/workflows/deploy-mcp-worker.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-mcp-worker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            workers/mcp/package-lock.json
+
+      - name: Install root test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run MCP protocol, semantic, and discovery tests
+        run: npx vitest run workers/mcp/test/mcp.test.ts scripts/agent-skills.test.mjs
+
+      - name: Install Worker dev dependencies
+        working-directory: workers/mcp
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck Worker
+        working-directory: workers/mcp
+        run: npm run typecheck
+
+      - name: Dry-run Wrangler bundle
+        working-directory: workers/mcp
+        env:
+          WRANGLER_HIDE_BANNER: "true"
+        run: npm run deploy:dry-run
+
+  deploy:
+    needs: check
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: workers/mcp/package-lock.json
+
+      - name: Verify Cloudflare credentials are configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
+            echo "Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID in GitHub Repository Secrets."
+            echo "See deploy/CICD.md or workers/mcp/README.md for the required Cloudflare API token permissions."
+            exit 1
+          fi
+
+      - name: Install Worker dev dependencies
+        working-directory: workers/mcp
+        run: npm ci --no-audit --no-fund
+
+      - name: Deploy Worker to Cloudflare
+        working-directory: workers/mcp
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: "true"
+        run: npm run deploy
+
+      - name: Live post-deploy MCP smoke check
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://bank-interview-advisor.com/mcp"
+          HEALTH="https://bank-interview-advisor.com/mcp/health"
+
+          for attempt in 1 2 3 4 5 6; do
+            if body=$(curl -fsS --max-time 10 "$HEALTH" 2>/dev/null); then
+              if node -e 'const d = JSON.parse(process.argv[1]); process.exit(d.ok === true && Array.isArray(d.tools) && d.tools.length === 5 ? 0 : 1);' "$body"; then
+                echo "✓ GET /mcp/health ok (attempt $attempt)"
+                break
+              fi
+            fi
+            if [[ "$attempt" -eq 6 ]]; then
+              echo "✗ GET /mcp/health failed after 6 attempts"
+              exit 1
+            fi
+            sleep 3
+          done
+
+          get_meta=$(curl -sS --max-time 10 -o /tmp/mcp-get.json -w '%{http_code} %{content_type}' "$ENDPOINT")
+          get_code="${get_meta%% *}"
+          get_ct="${get_meta#* }"
+          if [[ "$get_code" != "405" || "$get_ct" != *application/json* ]]; then
+            echo "✗ Expected GET /mcp -> 405 application/json, got: $get_meta"
+            cat /tmp/mcp-get.json
+            exit 1
+          fi
+          echo "✓ GET /mcp returned 405 JSON-RPC error (no HTML)"
+
+          tools_body=$(curl -fsS --max-time 10 "$ENDPOINT" \
+            -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
+          node -e '
+            const res = JSON.parse(process.argv[1]);
+            const names = (res.result?.tools ?? []).map((t) => t.name);
+            const expected = [
+              "list_recruitments",
+              "compare_score",
+              "draw_interview_questions",
+              "get_venue_info",
+              "estimate_salary",
+            ];
+            for (const name of expected) {
+              if (!names.includes(name)) {
+                console.error("Missing tool:", name, "got:", names);
+                process.exit(1);
+              }
+            }
+            console.log("✓ POST /mcp tools/list verified:", names.join(", "));
+          ' "$tools_body"
