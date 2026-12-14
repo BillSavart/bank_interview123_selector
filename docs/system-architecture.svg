@@ -1,162 +1,271 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="860" viewBox="0 0 1500 860" role="img" aria-labelledby="title desc">
-  <title id="title">公股銀行面試題目選擇器系統架構圖</title>
-  <desc id="desc">React SPA 經 Cloudflare 到 GCP e2-micro Docker Compose，Caddy 服務靜態檔並反向代理 Node API，資料保存在 Docker volume，投稿成功後由 Node API 呼叫 Resend，GitHub Actions 建置並部署兩個容器映像。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="980" viewBox="0 0 1560 980" role="img" aria-labelledby="title desc">
+  <title id="title">公股銀行新手村系統架構圖（人機並行 + Remote MCP）</title>
+  <desc id="desc">人類瀏覽器經 Cloudflare CDN 與 Turnstile 連線至 GCP e2-micro 上的 Caddy 與 Node HTTP API（SQLite WAL + Resend 通知）；AI Agent 透過 Cloudflare Workers Remote MCP（/mcp）進行唯讀查詢並共用核心評分與薪資邏輯，由兩條獨立 GitHub Actions 管線自動測試與部署。</desc>
   <defs>
     <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
       <stop offset="0%" stop-color="#f8fbff"/>
       <stop offset="100%" stop-color="#f3f7fb"/>
     </linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.12"/>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.10"/>
     </filter>
     <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0d9488"/>
     </marker>
     <marker id="arrowSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
     </marker>
     <style>
       .canvas { fill: url(#bg); }
-      .title { font: 800 30px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #0f172a; }
-      .subtitle { font: 500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #475569; }
-      .section-title { font: 800 15px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #334155; letter-spacing: .03em; }
-      .card-title { font: 800 18px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #0f172a; }
-      .card-text { font: 500 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #475569; }
-      .small { font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #64748b; }
-      .label { font: 800 12px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #2563eb; }
-      .label-slate { font: 800 12px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #64748b; }
-      .section { stroke-width: 1.5; rx: 18; }
+      .title { font: 800 28px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 500 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #475569; }
+      .section-title { font: 800 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #334155; letter-spacing: .04em; }
+      .card-title { font: 800 16.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #0f172a; }
+      .card-text { font: 500 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #475569; }
+      .label { font: 800 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #2563eb; }
+      .label-teal { font: 800 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #0f766e; }
+      .label-slate { font: 800 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #64748b; }
+      .section { stroke-width: 1.5; rx: 16; }
       .card { fill: #ffffff; stroke: #dbe4ef; stroke-width: 1.4; rx: 12; filter: url(#shadow); }
-      .runtime { stroke: #2563eb; stroke-width: 3; fill: none; marker-end: url(#arrowBlue); }
-      .runtime-both { stroke: #2563eb; stroke-width: 3; fill: none; marker-start: url(#arrowBlue); marker-end: url(#arrowBlue); }
-      .build { stroke: #64748b; stroke-width: 3; stroke-dasharray: 8 7; fill: none; marker-end: url(#arrowSlate); }
-      .muted-line { stroke: #94a3b8; stroke-width: 2.5; stroke-dasharray: 6 6; fill: none; marker-end: url(#arrowSlate); }
-      .chip { fill: #eff6ff; stroke: #bfdbfe; stroke-width: 1; rx: 999; }
-      .chip-text { font: 800 11px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; fill: #1d4ed8; }
+      .card-teal { fill: #ffffff; stroke: #5eead4; stroke-width: 1.8; rx: 12; filter: url(#shadow); }
+      .runtime { stroke: #2563eb; stroke-width: 2.6; fill: none; marker-end: url(#arrowBlue); }
+      .runtime-both { stroke: #2563eb; stroke-width: 2.6; fill: none; marker-start: url(#arrowBlue); marker-end: url(#arrowBlue); }
+      .mcp-line { stroke: #0d9488; stroke-width: 2.6; fill: none; marker-end: url(#arrowTeal); }
+      .build { stroke: #64748b; stroke-width: 2.4; stroke-dasharray: 7 6; fill: none; marker-end: url(#arrowSlate); }
+      .muted-line { stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 5 5; fill: none; marker-end: url(#arrowSlate); }
+      .chip { rx: 999; stroke-width: 1; }
+      .chip-text { font: 800 11px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Arial, sans-serif; }
     </style>
   </defs>
 
-  <rect class="canvas" width="1280" height="860"/>
+  <!-- Full-bleed background matching viewBox -->
+  <rect class="canvas" x="0" y="0" width="1560" height="980"/>
 
-  <text class="title" x="60" y="54">公股銀行面試題目選擇器｜系統架構</text>
-  <text class="subtitle" x="60" y="82">CI 建置 web / api images；e2-micro 只跑 runtime；互動資料在 ratings_data volume 內逐步遷移到 SQLite。</text>
-  <rect class="chip" x="1055" y="38" width="74" height="28"/>
-  <text class="chip-text" x="1074" y="57">runtime</text>
-  <line class="runtime" x1="1140" y1="52" x2="1195" y2="52"/>
-  <rect class="chip" x="1055" y="72" width="98" height="28" fill="#f8fafc"/>
-  <text class="chip-text" x="1075" y="91" fill="#475569">build/deploy</text>
-  <line class="build" x1="1165" y1="86" x2="1220" y2="86"/>
+  <!-- Header -->
+  <text class="title" x="45" y="48">公股銀行新手村｜系統架構（人機並行 + Remote MCP）</text>
+  <text class="subtitle" x="45" y="76">Static-first 人類主站（GCP e2-micro / SQLite）與唯讀 Remote MCP（Cloudflare Workers）邊緣隔離，共用核心評分與薪資公式。</text>
 
-  <rect class="section" x="50" y="120" width="310" height="430" fill="#eef6ff" stroke="#bfdbfe"/>
-  <text class="section-title" x="80" y="152">CLIENT &amp; EDGE</text>
+  <!-- Legend -->
+  <rect class="chip" x="1030" y="28" width="76" height="24" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text class="chip-text" x="1068" y="44" text-anchor="middle" fill="#1d4ed8">runtime</text>
+  <line class="runtime" x1="1114" y1="40" x2="1164" y2="40"/>
 
-  <rect class="card" x="80" y="180" width="250" height="115"/>
-  <text class="card-title" x="105" y="213">Browser / React SPA</text>
-  <text class="card-text" x="105" y="241">Routes: /selector, /admin, games</text>
-  <text class="card-text" x="105" y="263">localStorage: voterId, votes, token</text>
+  <rect class="chip" x="1182" y="28" width="82" height="24" fill="#f0fdfa" stroke="#99f6e4"/>
+  <text class="chip-text" x="1223" y="44" text-anchor="middle" fill="#0f766e">MCP edge</text>
+  <line class="mcp-line" x1="1272" y1="40" x2="1322" y2="40"/>
 
-  <line class="runtime" x1="205" y1="302" x2="205" y2="338"/>
-  <text class="label" x="219" y="324">HTTPS</text>
+  <rect class="chip" x="1340" y="28" width="102" height="24" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text class="chip-text" x="1391" y="44" text-anchor="middle" fill="#475569">build / deploy</text>
+  <line class="build" x1="1450" y1="40" x2="1508" y2="40"/>
 
-  <rect class="card" x="80" y="340" width="250" height="140"/>
-  <text class="card-title" x="105" y="373">Cloudflare</text>
-  <text class="card-text" x="105" y="401">DNS, CDN, DDoS, Edge TLS</text>
-  <text class="card-text" x="105" y="423">Full strict origin TLS</text>
-  <text class="card-text" x="105" y="445">GET /api cache: s-maxage=10</text>
-  <text class="card-text" x="105" y="467">SPF / DKIM for send subdomain</text>
+  <!-- Column 1: CLIENTS -->
+  <rect class="section" x="40" y="108" width="270" height="476" fill="#eef6ff" stroke="#bfdbfe"/>
+  <text class="section-title" x="62" y="138">CLIENTS (HUMAN + AGENT)</text>
 
-  <rect class="section" x="400" y="120" width="820" height="430" fill="#eefdf6" stroke="#bbf7d0"/>
-  <text class="section-title" x="430" y="152">GCP E2-MICRO · DOCKER COMPOSE</text>
+  <rect class="card" x="60" y="160" width="230" height="165"/>
+  <text class="card-title" x="78" y="190">Browser / React SPA</text>
+  <text class="card-text" x="78" y="216">/selector, /calendar, /scores-map</text>
+  <text class="card-text" x="78" y="236">/venues, /experience, /salary</text>
+  <text class="card-text" x="78" y="256">games + 本機練習進度</text>
+  <text class="card-text" x="78" y="276">HttpOnly voter / admin sessions</text>
+  <text class="card-text" x="78" y="296">Turnstile Managed widget</text>
 
-  <path class="runtime" d="M330 410 C365 410, 365 265, 430 265"/>
-  <text class="label" x="382" y="392">80 / 443 origin</text>
+  <rect class="card-teal" x="60" y="365" width="230" height="185"/>
+  <text class="card-title" x="78" y="395">AI Agents &amp; MCP Clients</text>
+  <text class="card-text" x="78" y="421">Muse / Claude / ChatGPT / Cursor</text>
+  <text class="card-text" x="78" y="441">Remote MCP: POST /mcp</text>
+  <text class="card-text" x="78" y="461">Streamable HTTP (JSON-RPC 2.0)</text>
+  <text class="card-text" x="78" y="481">llms.txt · openapi.json · SKILL.md</text>
+  <text class="card-text" x="78" y="501">/.well-known/api-catalog</text>
+  <text class="card-text" x="78" y="521">Accept: text/markdown</text>
 
-  <rect class="card" x="440" y="185" width="310" height="160"/>
-  <text class="card-title" x="465" y="218">web image: Caddy 2</text>
-  <text class="card-text" x="465" y="246">Serves /srv static SPA</text>
-  <text class="card-text" x="465" y="268">PDF, OG images, banks-data.json</text>
-  <text class="card-text" x="465" y="290">reverse_proxy /api/* and /e/*</text>
-  <text class="card-text" x="465" y="312">crawler SEO for /experience/*</text>
+  <!-- Column 2: CLOUDFLARE EDGE -->
+  <rect class="section" x="346" y="108" width="304" height="476" fill="#f0fdfa" stroke="#99f6e4"/>
+  <text class="section-title" x="368" y="138">CLOUDFLARE EDGE &amp; WORKERS</text>
 
-  <rect class="card" x="850" y="185" width="330" height="190"/>
-  <text class="card-title" x="875" y="218">api image: Node HTTP</text>
-  <text class="card-text" x="875" y="246">server/ratings-api.mjs</text>
-  <text class="card-text" x="875" y="268">node:http, no web framework</text>
-  <text class="card-text" x="875" y="290">ratings, comments, posts, calendar</text>
-  <text class="card-text" x="875" y="312">leaderboards and admin APIs</text>
-  <text class="card-text" x="875" y="334">ADMIN_TOKEN gates writes</text>
-  <text class="card-text" x="875" y="356">persist-first submission notification</text>
+  <rect class="card" x="366" y="160" width="264" height="165"/>
+  <text class="card-title" x="384" y="190">Cloudflare CDN / WAF</text>
+  <text class="card-text" x="384" y="216">DNS, CDN, DDoS, Edge TLS</text>
+  <text class="card-text" x="384" y="236">Full (strict) Origin TLS</text>
+  <text class="card-text" x="384" y="256">GET /api cache (s-maxage=10)</text>
+  <text class="card-text" x="384" y="276">Origin firewall locked to CF IPs</text>
+  <text class="card-text" x="384" y="296">SPF / DKIM for Resend subdomain</text>
 
-  <path class="runtime" d="M750 265 L840 265"/>
-  <text class="label" x="795" y="253" text-anchor="middle">reverse_proxy</text>
+  <rect class="card-teal" x="366" y="365" width="264" height="185"/>
+  <text class="card-title" x="384" y="395">MCP Worker (/mcp)</text>
+  <text class="card-text" x="384" y="421">workers/mcp (read-only, stateless)</text>
+  <text class="card-text" x="384" y="441">5 tools + UTM deep links + guardrails</text>
+  <text class="card-text" x="384" y="461">Edge cache: cal 5m / static 1h</text>
+  <text class="card-text" x="384" y="481">Rate Limiter binding (429 JSON)</text>
+  <text class="card-text" x="384" y="501">Analytics Engine (non-PII metrics)</text>
+  <text class="card-text" x="384" y="521">Reuses scoringCore.ts &amp; salary.ts</text>
 
-  <rect class="card" x="440" y="405" width="310" height="105"/>
-  <text class="card-title" x="465" y="438">Caddy state</text>
-  <text class="card-text" x="465" y="466">caddy_data / caddy_config</text>
-  <text class="card-text" x="465" y="488">Cloudflare Origin Certificate in /certs</text>
+  <!-- Client -> Edge Arrows -->
+  <line class="runtime" x1="290" y1="240" x2="360" y2="240"/>
+  <rect x="301" y="216" width="48" height="18" rx="4" fill="#f8fbff"/>
+  <text class="label" x="325" y="229" text-anchor="middle">HTTPS</text>
 
-  <path class="muted-line" d="M595 348 L595 395"/>
-  <text class="label-slate" x="643" y="378" text-anchor="middle">certs / config</text>
+  <line class="mcp-line" x1="290" y1="458" x2="360" y2="458"/>
+  <rect x="295" y="434" width="60" height="18" rx="4" fill="#f8fbff"/>
+  <text class="label-teal" x="325" y="447" text-anchor="middle">POST /mcp</text>
 
-  <rect class="card" x="850" y="405" width="330" height="130"/>
-  <text class="card-title" x="875" y="438">ratings_data volume</text>
-  <text class="card-text" x="875" y="464">SQLite migrated stores: /data/app.db</text>
-  <text class="card-text" x="875" y="486">ratings, comments, posts</text>
-  <text class="card-text" x="875" y="508">calendar, leaderboards when enabled</text>
-  <text class="card-text" x="875" y="530">JSON / JSONL kept for import/rollback</text>
+  <path class="runtime" d="M290 398 C325 398, 325 288, 360 288"/>
+  <rect x="296" y="333" width="60" height="18" rx="4" fill="#f8fbff"/>
+  <text class="label" x="326" y="346" text-anchor="middle">GET feeds</text>
 
-  <path class="runtime-both" d="M1015 383 L1015 395"/>
-  <text class="label" x="1062" y="391" text-anchor="middle">read / write</text>
+  <!-- Column 3: GCP E2-MICRO -->
+  <rect class="section" x="688" y="108" width="632" height="476" fill="#eefdf6" stroke="#bbf7d0"/>
+  <text class="section-title" x="710" y="138">GCP E2-MICRO · DOCKER COMPOSE</text>
 
-  <rect class="section" x="1240" y="120" width="210" height="430" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text class="section-title" x="1260" y="152">EXTERNAL SAAS</text>
+  <rect class="card" x="708" y="160" width="276" height="205"/>
+  <text class="card-title" x="726" y="190">web: Caddy 2 (96 MiB)</text>
+  <text class="card-text" x="726" y="216">/srv SPA, PDF, OG, banks-data.json</text>
+  <text class="card-text" x="726" y="236">/data/*.v1.json, llms.txt, openapi.json</text>
+  <text class="card-text" x="726" y="256">/.well-known/* (catalog/skills/mcp)</text>
+  <text class="card-text" x="726" y="276">Accept: text/markdown negotiation</text>
+  <text class="card-text" x="726" y="296">reverse_proxy /api/* &amp; /e/*</text>
+  <text class="card-text" x="726" y="316">crawler SEO for /experience/*</text>
+  <text class="card-text" x="726" y="336">admin subdomain isolated</text>
 
-  <rect class="card" x="1260" y="185" width="170" height="190"/>
-  <text class="card-title" x="1280" y="218">Resend</text>
-  <text class="card-text" x="1280" y="246">POST /emails</text>
-  <text class="card-text" x="1280" y="268">API key via env</text>
-  <text class="card-text" x="1280" y="290">plain-text metadata</text>
-  <text class="card-text" x="1280" y="312">UUID idempotency</text>
-  <text class="card-text" x="1280" y="334">5s timeout</text>
-  <text class="card-text" x="1280" y="356">best-effort delivery</text>
+  <rect class="card" x="1024" y="160" width="276" height="205"/>
+  <text class="card-title" x="1042" y="190">api: Node HTTP (80 MiB)</text>
+  <text class="card-text" x="1042" y="216">server/ratings-api.mjs (node:http)</text>
+  <text class="card-text" x="1042" y="236">ratings, comments, posts, calendar</text>
+  <text class="card-text" x="1042" y="256">leaderboards &amp; /api/sync-calendar</text>
+  <text class="card-text" x="1042" y="276">HttpOnly voter &amp; admin sessions</text>
+  <text class="card-text" x="1042" y="296">Turnstile Siteverify (fail-closed)</text>
+  <text class="card-text" x="1042" y="316">ADMIN_TOKEN / SYNC_CALENDAR_TOKEN</text>
+  <text class="card-text" x="1042" y="336">persist-first submission notify</text>
 
-  <path class="runtime" d="M1180 280 L1250 280"/>
-  <text class="label" x="1215" y="268" text-anchor="middle">HTTPS</text>
+  <rect class="card" x="708" y="425" width="276" height="125"/>
+  <text class="card-title" x="726" y="455">Caddy State</text>
+  <text class="card-text" x="726" y="481">caddy_data / caddy_config</text>
+  <text class="card-text" x="726" y="501">Cloudflare Origin Cert (/certs)</text>
+  <text class="card-text" x="726" y="521">15-year cert (no inbound ACME)</text>
 
-  <rect class="section" x="50" y="600" width="1400" height="210" fill="#fff7ed" stroke="#fed7aa"/>
-  <text class="section-title" x="80" y="632">BUILD &amp; DEPLOY PIPELINE</text>
+  <rect class="card" x="1024" y="425" width="276" height="125"/>
+  <text class="card-title" x="1042" y="455">ratings_data Volume</text>
+  <text class="card-text" x="1042" y="481">SQLite WAL: /data/app.db</text>
+  <text class="card-text" x="1042" y="501">ratings, comments, posts, calendar</text>
+  <text class="card-text" x="1042" y="521">leaderboards + VACUUM backups</text>
 
-  <rect class="card" x="80" y="660" width="270" height="110"/>
-  <text class="card-title" x="105" y="693">Source data</text>
-  <text class="card-text" x="105" y="721">PDF + bank123_pdftojson.json</text>
-  <text class="card-text" x="105" y="743">answer_bank.json</text>
-  <text class="card-text" x="105" y="765">Google Sheet + g0v GeoJSON</text>
+  <!-- Edge -> Origin Arrows -->
+  <line class="runtime" x1="630" y1="230" x2="702" y2="230"/>
+  <rect x="640" y="205" width="52" height="18" rx="4" fill="#f8fbff"/>
+  <text class="label" x="666" y="218" text-anchor="middle">80 / 443</text>
 
-  <rect class="card" x="410" y="645" width="290" height="140"/>
-  <text class="card-title" x="435" y="678">GitHub Actions</text>
-  <text class="card-text" x="435" y="706">typecheck + vitest + banks-data check</text>
-  <text class="card-text" x="435" y="728">npm run build: dist + sitemap</text>
-  <text class="card-text" x="435" y="750">build web and api images</text>
-  <text class="card-text" x="435" y="772">main push, manual, daily 04:00 Taipei</text>
+  <path class="mcp-line" d="M630 458 C668 458, 668 310, 702 310"/>
+  <rect x="633" y="376" width="68" height="18" rx="4" fill="#f8fbff"/>
+  <text class="label-teal" x="667" y="389" text-anchor="middle">cached GET</text>
 
-  <rect class="card" x="760" y="660" width="190" height="110"/>
-  <text class="card-title" x="790" y="693">GHCR</text>
-  <text class="card-text" x="790" y="721">bank-interview-web</text>
-  <text class="card-text" x="790" y="743">bank-interview-api</text>
+  <!-- Caddy <-> API / State / Volume -->
+  <line class="runtime" x1="984" y1="262" x2="1018" y2="262"/>
+  <text class="label" x="1001" y="250" text-anchor="middle">proxy</text>
 
-  <rect class="card" x="1000" y="645" width="190" height="140"/>
-  <text class="card-title" x="1025" y="678">SSH deploy</text>
-  <text class="card-text" x="1025" y="706">git pull --ff-only</text>
-  <text class="card-text" x="1025" y="728">docker compose pull</text>
-  <text class="card-text" x="1025" y="750">docker compose up -d</text>
-  <text class="card-text" x="1025" y="772">VM never builds images</text>
+  <line class="muted-line" x1="846" y1="368" x2="846" y2="419"/>
+  <text class="label-slate" x="888" y="399" text-anchor="middle">certs / cfg</text>
 
-  <path class="build" d="M350 715 L400 715"/>
-  <text class="label-slate" x="375" y="701" text-anchor="middle">generate</text>
-  <path class="build" d="M700 715 L750 715"/>
-  <text class="label-slate" x="725" y="701" text-anchor="middle">push</text>
-  <path class="build" d="M950 715 L990 715"/>
-  <text class="label-slate" x="970" y="701" text-anchor="middle">pull</text>
-  <path class="build" d="M1095 645 C1095 595, 1115 570, 1115 540"/>
-  <text class="label-slate" x="1122" y="590">restart containers</text>
+  <line class="runtime-both" x1="1162" y1="372" x2="1162" y2="419"/>
+  <text class="label" x="1205" y="400" text-anchor="middle">SQLite R/W</text>
+
+  <!-- Column 4: EXTERNAL SAAS -->
+  <rect class="section" x="1352" y="108" width="168" height="476" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text class="section-title" x="1370" y="138">EXTERNAL SAAS</text>
+
+  <rect class="card" x="1366" y="160" width="140" height="165"/>
+  <text class="card-title" x="1382" y="190">Resend</text>
+  <text class="card-text" x="1382" y="216">POST /emails</text>
+  <text class="card-text" x="1382" y="236">env API key</text>
+  <text class="card-text" x="1382" y="256">UUID idempotency</text>
+  <text class="card-text" x="1382" y="276">5s timeout</text>
+  <text class="card-text" x="1382" y="296">best-effort alert</text>
+
+  <rect class="card" x="1366" y="365" width="140" height="150"/>
+  <text class="card-title" x="1382" y="395">CF Turnstile</text>
+  <text class="card-text" x="1382" y="421">Siteverify API</text>
+  <text class="card-text" x="1382" y="441">server secret</text>
+  <text class="card-text" x="1382" y="461">hostname/action</text>
+  <text class="card-text" x="1382" y="481">fail-closed gate</text>
+
+  <!-- API -> External SaaS Arrows -->
+  <line class="runtime" x1="1300" y1="240" x2="1360" y2="240"/>
+  <rect x="1306" y="216" width="48" height="18" rx="4" fill="#f8fbff"/>
+  <text class="label" x="1330" y="229" text-anchor="middle">HTTPS</text>
+
+  <path class="runtime" d="M1300 322 C1332 322, 1332 425, 1360 425"/>
+  <rect x="1310" y="363" width="46" height="18" rx="4" fill="#f8fbff"/>
+  <text class="label" x="1333" y="376" text-anchor="middle">verify</text>
+
+  <!-- Bottom Section: BUILD & DEPLOY PIPELINES -->
+  <rect class="section" x="40" y="616" width="1480" height="330" fill="#fff7ed" stroke="#fed7aa"/>
+  <text class="section-title" x="62" y="646">BUILD, SYNC &amp; DEPLOY PIPELINES (GITHUB ACTIONS)</text>
+
+  <!-- Row 1: Main Site CI/CD -->
+  <rect class="card" x="62" y="668" width="248" height="112"/>
+  <text class="card-title" x="80" y="696">Source Data</text>
+  <text class="card-text" x="80" y="720">PDF + bank123_pdftojson.json</text>
+  <text class="card-text" x="80" y="740">answer_bank.json</text>
+  <text class="card-text" x="80" y="760">Google Sheet + g0v GeoJSON</text>
+
+  <rect class="card" x="358" y="662" width="332" height="126"/>
+  <text class="card-title" x="376" y="690">GitHub Actions · deploy.yml</text>
+  <text class="card-text" x="376" y="714">Node 24 · typecheck + vitest + parity</text>
+  <text class="card-text" x="376" y="734">npm run build (SPA + MD + JSON feeds)</text>
+  <text class="card-text" x="376" y="754">build web &amp; api Docker images</text>
+  <text class="card-text" x="376" y="774">main push, manual, daily 04:00 Taipei</text>
+
+  <rect class="card" x="738" y="668" width="212" height="112"/>
+  <text class="card-title" x="756" y="696">GHCR</text>
+  <text class="card-text" x="756" y="720">bank-interview-web</text>
+  <text class="card-text" x="756" y="740">bank-interview-api</text>
+  <text class="card-text" x="756" y="760">pinned @sha256 digests</text>
+
+  <rect class="card" x="998" y="662" width="286" height="126"/>
+  <text class="card-title" x="1016" y="690">Verified SSH Deploy</text>
+  <text class="card-text" x="1016" y="714">host fingerprint + deploy-release.sh</text>
+  <text class="card-text" x="1016" y="734">git pull --ff-only + compose up -d</text>
+  <text class="card-text" x="1016" y="754">Origin-pinned HTTPS check</text>
+  <text class="card-text" x="1016" y="774">auto rollback on failed verify</text>
+
+  <rect class="card" x="1318" y="668" width="182" height="112"/>
+  <text class="card-title" x="1334" y="696">Calendar Sync</text>
+  <text class="card-text" x="1334" y="720">watch-tabf-exams.yml</text>
+  <text class="card-text" x="1334" y="740">09:30 / 18:30 alerts</text>
+  <text class="card-text" x="1334" y="760">./sync-calendar.sh</text>
+
+  <line class="build" x1="310" y1="724" x2="352" y2="724"/>
+  <text class="label-slate" x="331" y="714" text-anchor="middle">gen</text>
+  <line class="build" x1="690" y1="724" x2="732" y2="724"/>
+  <text class="label-slate" x="711" y="714" text-anchor="middle">push</text>
+  <line class="build" x1="950" y1="724" x2="992" y2="724"/>
+  <text class="label-slate" x="971" y="714" text-anchor="middle">pull</text>
+  <path class="build" d="M1140 664 C1140 618, 1140 605, 1140 588"/>
+  <text class="label-slate" x="1202" y="608" text-anchor="middle">restart VM</text>
+
+  <!-- Row 2: MCP Worker CI/CD -->
+  <rect class="card-teal" x="62" y="814" width="248" height="106"/>
+  <text class="card-title" x="80" y="842">Shared Pure Domain</text>
+  <text class="card-text" x="80" y="866">src/lib/scoringCore.ts</text>
+  <text class="card-text" x="80" y="886">src/lib/salary.ts</text>
+  <text class="card-text" x="80" y="906">workers/mcp/src/* (zero runtime deps)</text>
+
+  <rect class="card-teal" x="358" y="814" width="442" height="106"/>
+  <text class="card-title" x="376" y="842">GitHub Actions · deploy-mcp-worker.yml</text>
+  <text class="card-text" x="376" y="866">vitest (MCP + discovery) + tsc + wrangler deploy --dry-run</text>
+  <text class="card-text" x="376" y="886">fail-closed CF API Token → wrangler deploy (main / manual)</text>
+  <text class="card-text" x="376" y="906">live post-deploy check (/mcp/health, 405 JSON, tools/list)</text>
+
+  <rect class="card-teal" x="848" y="814" width="436" height="106"/>
+  <text class="card-title" x="866" y="842">Cloudflare Workers Edge Deployment</text>
+  <text class="card-text" x="866" y="866">Route: bank-interview-advisor.com/mcp &amp; /mcp/*</text>
+  <text class="card-text" x="866" y="886">~86 KiB bundle (21.6 KiB gzip) · isolated from e2-micro</text>
+  <text class="card-text" x="866" y="906">Bindings: MCP_RATE_LIMITER + MCP_ANALYTICS</text>
+
+  <line class="build" x1="310" y1="867" x2="352" y2="867"/>
+  <text class="label-slate" x="331" y="857" text-anchor="middle">test</text>
+  <line class="build" x1="800" y1="867" x2="842" y2="867"/>
+  <text class="label-slate" x="821" y="857" text-anchor="middle">deploy</text>
 </svg>

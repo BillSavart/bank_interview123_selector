@@ -16,6 +16,8 @@ npm run dev
 真實 Turnstile 測試方式與 localhost hostname 注意事項見
 [Turnstile 防濫用技術設計](../docs/turnstile-bot-protection.md)。
 
+若要在本機實測 Remote MCP Worker，請於另一個 terminal 執行 `cd workers/mcp && npm ci && npm run dev`（預設 `http://127.0.0.1:8787/mcp`）；完整協定與語意自動化測試已整合在根目錄 `npm test`（`workers/mcp/test/mcp.test.ts`），詳見 [workers/mcp/README.md](../workers/mcp/README.md)。
+
 ## 驗證重點
 
 - 左側考生條件會影響題目排序。

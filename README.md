@@ -1,23 +1,31 @@
-# 公股銀行面試題目選擇器
+# 公股銀行新手村（面試題目選擇器）
 
-React + Bootstrap + TypeScript 的 static-first 全端 side project，搭配輕量 Node API、SQLite、Cloudflare 與 GCP e2-micro。題庫 PDF 放在 `public/20260515bank123.pdf`，語意標註資料放在 `bank123_pdftojson.json`，建置前會產生前端使用的題庫資料。
+React + Bootstrap + TypeScript 的 static-first 全端 side project，搭配輕量 Node API、SQLite、Cloudflare（CDN／Turnstile／Workers Remote MCP）與 GCP e2-micro，採**人機並行（Human-first + Agent-ready）**設計：同時提供考生完整的瀏覽器互動工具，以及免登入、唯讀的 OpenAPI／Markdown 協商／Agent Skills／Remote MCP 介面。題庫 PDF 放在 `public/20260515bank123.pdf`，語意標註資料放在 `bank123_pdftojson.json`，建置前會產生前端使用的題庫資料。
 
 ## 系統架構
 
 ![系統架構圖](docs/system-architecture.svg)
 
-實線是 runtime 請求流，虛線是建置／部署流。資料層目前是 SQLite 遷移狀態：已切換的互動資料讀寫同一個 `ratings_data` volume 裡的 `/data/app.db`，原 JSON / JSONL 檔仍保留作為匯入來源與回滾安全網。使用者投稿成功持久化後，Node API 會以 best-effort 方式呼叫 Resend 通知管理員。圖上重點與詳細說明另存於 [docs/system-architecture.md](docs/system-architecture.md)。
+藍色實線為一般網頁／API runtime 請求流，青綠色實線為 Remote MCP 邊緣請求流，虛線為建置、同步與部署流。互動資料讀寫同一個 `ratings_data` volume 裡的 SQLite `/data/app.db`（原 JSON / JSONL 檔保留作為匯入來源與回滾安全網）；AI Agent 的 Remote MCP 查詢由 Cloudflare Workers（`workers/mcp/`）在邊緣隔離處理，並直接複用核心純函式邏輯（`src/lib/scoringCore.ts`、`src/lib/salary.ts`）。完整說明見 [系統架構](docs/system-architecture.md) 與 [Remote MCP Server 技術設計](docs/mcp-server.md)。
 
 ## 技術亮點
 
-- **Static-first hybrid architecture**：題庫與大部分 UI 在 Vite build time 產生，互動功能才走輕量 `node:http` API，讓 1GB e2-micro 也能穩定運行。
-- **可回滾的持久層演進**：同一套 domain model 支援 JSON／JSONL 與 SQLite backend，並以 parity test 驗證讀寫語意一致。
+- **Static-first hybrid architecture**：題庫與大部分 UI 在 Vite build time 產生（含公開頁 HTML fallback、Markdown 鏡像與輕量 JSON 資料集），互動功能才走輕量 `node:http` API，讓 1GB e2-micro 也能穩定運行。
+- **人機並行 + Remote MCP 邊緣隔離**：不為迎合 AI 而縮減人類互動功能（保留地圖、月曆、練習進度、留言社群、年薪試算與小遊戲），另提供 `llms.txt`、OpenAPI 3.1、`/.well-known/api-catalog`、`/.well-known/agent-skills/`、`Accept: text/markdown` 內容協商，以及獨立部署於 Cloudflare Workers 的唯讀 Remote MCP Server（`https://bank-interview-advisor.com/mcp`，含 5 個工具、邊緣快取、Workers Rate Limiter 429 JSON-RPC 錯誤與無 PII 的 Analytics Engine 觀測）。
+- **Single Source of Truth 共用領域邏輯**：口試規則推薦（`src/lib/scoringCore.ts`）與年薪公式（`src/lib/salary.ts`）同時驅動 React SPA 與 Cloudflare Workers MCP，確保人機結果一致，並透過附 UTM 的 deep link 將深度練習與社群討論導回主站。
+- **可回滾的持久層演進**：同一套 domain model 支援 JSON／JSONL 與 SQLite WAL backend，並於 CI 執行 parity test 驗證讀寫與重啟持久化一致。
 - **安全的非同步通知**：投稿採 persist-first，Email 採 best-effort；Resend API Key 只存在後端環境變數，使用 UUID idempotency key 去重，供應商失敗不會造成投稿遺失。
-- **分層防濫用**：公開投稿與匿名留言由 Cloudflare Turnstile Managed widget + 後端 Siteverify 保護，後端再驗證 hostname/action，並疊加 honeypot、輸入限制、每 IP rate limit 與投稿待審核。
-- **招考行事曆監控與半自動同步**：GitHub Actions 定時監控台灣金融研訓院 `Exam.aspx`，偵測到未收錄新招考時經既有指紋驗證 SSH 呼叫 VM `/api/admin/calendar/alerts`，沿用 Resend 寄出新招考通知；本機端以 `npm run sync:calendar` 解析各招考重要時程表 PDF 並一鍵同步上站，自動保護後台人工編輯與刪除紀錄，且 `ADMIN_TOKEN` 不離開 VM。
-- **Production-minded delivery**：Cloudflare edge、Caddy reverse proxy、Origin Certificate、Docker Compose、GHCR 與 GitHub Actions 組成完整 CI/CD；部署與故障排查皆有 runbook。
+- **分層防濫用與會話隔離**：公開投稿與匿名留言由 Cloudflare Turnstile Managed widget + 後端 Siteverify（fail-closed）保護，疊加 honeypot、輸入限制、每 IP rate limit 與投稿待審核；匿名投票與後台管理改採 HttpOnly cookie session，後台隔離於獨立 `admin` 子網域。
+- **招考行事曆監控與半自動同步**：GitHub Actions 定時監控台灣金融研訓院 `Exam.aspx`，偵測到未收錄新招考時經指紋驗證 SSH 觸發 VM Resend 提醒；本機端執行 `./sync-calendar.sh` 解析時程表 PDF 並透過獨立 Bearer token（`SYNC_CALENDAR_TOKEN`）呼叫 `POST /api/sync-calendar` 一鍵同步上站，自動保護後台人工編輯與刪除紀錄，且 `ADMIN_TOKEN` 不離開 VM。
+- **Production-minded delivery**：Cloudflare edge、Caddy reverse proxy、15 年 Origin Certificate、Docker Compose、GHCR 固定 `@sha256` digest、Verified SSH deploy（含 Origin-pinned HTTPS 驗證與失敗自動回滾），以及獨立的 MCP Worker 自動部署與線上 smoke check（`.github/workflows/deploy-mcp-worker.yml`）。
 
-投稿通知的 sequence、DNS 驗證、安全邊界、failure modes 與擴充方向見 [投稿 Email 通知技術設計](docs/submission-email-notifications.md)；公開寫入的 bot protection 見 [Cloudflare Turnstile 技術設計](docs/turnstile-bot-protection.md)。
+深入技術設計文件：
+
+- [系統架構說明](docs/system-architecture.md)
+- [Remote MCP Server 技術設計與架構取捨](docs/mcp-server.md)（本機開發與部署見 [workers/mcp/README.md](workers/mcp/README.md)）
+- [投稿 Email 通知技術設計](docs/submission-email-notifications.md)
+- [Cloudflare Turnstile 防濫用技術設計](docs/turnstile-bot-protection.md)
+- [Docker + CI/CD 與 MCP Worker 自動部署](deploy/CICD.md)
 
 ## 功能
 
@@ -42,13 +50,14 @@ React + Bootstrap + TypeScript 的 static-first 全端 side project，搭配輕�
 - 招考行事曆（`/calendar`）以月曆條狀呈現各家銀行報名起迄、筆試、試題解答、筆試放榜、面試、二面與最終放榜日（僅保留上個月～下下下個月視窗）。上方倒數看板列出 7 天內報名／文件上傳截止與 30 天內筆試、面試；可依招考機構篩選，並切換「月曆／清單」檢視（手機預設清單，當月已過日期預設收合），篩選與檢視偏好記在本機。日期運算集中在 `src/lib/calendarView.ts`（附 `calendarView.test.ts`）。除後台手動維護外，GitHub Actions 每日自動監控金研院 `Exam.aspx` 並在發現新招考時透過 Resend 寄信提醒，本機執行 `npm run sync:calendar` 即可解析時程表 PDF 並一鍵同步上站；後台手動編輯過的招考會自動鎖定、刪除的招考不會再被同步建回或重複提醒。
 - 年薪計算機（`/salary`）依職等、調薪與升等機制試算年資 1～30 年的年薪：拉桿設定年資即顯示總薪資、當年年薪與平均月領，並附逐年明細（固定列出 1～30 年）。月薪五等 40,900 元起、每年調薪 2%，升等時程為五→六、六→七各 2 年、七→八 3 年、八→九 6 年（九等自第 14 年起）；年薪含 12 個月本薪、獎金 4 個月、加班費（時薪＝月薪÷30÷8，每月加班 12 小時、無條件捨去）與行儲利息，第一年獎金因新人考績打八折。計算邏輯集中在 `src/lib/salary.ts`（附 `salary.test.ts` 對帳測試）。
 
+- **開放資料與 AI Agent 介面**：所有公開頁支援 `Accept: text/markdown`；公開唯讀 JSON（`/api/calendar`、`/api/posts`、`/data/scores.v1.json`、`/data/interviews.v1.json`、`/data/venues.v1.json`）與探索規格（`/llms.txt`、`/openapi.json`、`/.well-known/api-catalog`、`/.well-known/agent-skills/index.json`、`/.well-known/mcp/server-card.json`）免登入開放 CORS；另於 `https://bank-interview-advisor.com/mcp` 提供唯讀 Cloudflare Workers Remote MCP Server（`list_recruitments`、`compare_score`、`draw_interview_questions`、`get_venue_info`、`estimate_salary`）。
+
 ## 本機開發
 
 ### 環境需求
 
-- Node.js 20.19 以上或 22.12 以上（Vite 8 / TypeScript 6 需要）。可用 `node -v` 確認。
-- npm 10.8.2；版本固定在 `package.json` 的 `packageManager`，與 GitHub Actions 的 Node 20
-  runner 一致，避免不同 npm major 產生不相容的 lockfile metadata。
+- Node.js 24 LTS（CI 固定 `24.22.3`；Vite 8 / TypeScript 6 至少需 Node 20.19+ 或 22.12+）。可用 `node -v` 確認。
+- 根目錄 `package.json` 以 `packageManager` 固定 `npm@10.8.2`；`workers/mcp/` 則為獨立 Cloudflare Workers 子專案，有各自的 `package-lock.json`。
 - 第一次 clone 後依照 lockfile 安裝相依套件：
 
 ```bash
@@ -58,12 +67,13 @@ npm ci
 只有在刻意新增、升級或移除 dependency 時才執行 `npm install` 並提交更新後的
 `package-lock.json`；一般開發與 CI 都使用 `npm ci`，確保安裝可重現且 lockfile 漂移會直接失敗。
 
-整個系統分兩個部分，本機測試時通常會各開一個 terminal：
+整個系統分三個部分，本機測試時可依需求各自啟動：
 
 | 部分 | 指令 | 預設位址 | 負責內容 |
 | --- | --- | --- | --- |
 | 前端（Vite dev server） | `npm run dev` | http://localhost:5173 | React 畫面、題庫、答案展開、選題邏輯 |
 | 後端（輕量 Node API） | `npm run api:local` | http://127.0.0.1:3000 | 評分、留言、留言投票、行事曆、心得文、小遊戲排行榜 |
+| Remote MCP Worker（選用） | `cd workers/mcp && npm run dev` | http://127.0.0.1:8787/mcp | Cloudflare Workers 唯讀 MCP Server（詳細見 [workers/mcp/README.md](workers/mcp/README.md)） |
 
 Vite dev server 會把所有 `/api/*` 請求 proxy 到 `http://127.0.0.1:3000`（設定在 [vite.config.ts](vite.config.ts)），所以前端程式碼一律打相對路徑 `/api/...`，本機與正式環境都不用改。
 
@@ -181,7 +191,8 @@ TURNSTILE_TIMEOUT_MS=5000
 | `npm run test:parity` | 驗證 JSON／SQLite 後端讀寫一致性與重啟持久化 |
 | `npm run watch:calendar` | 抓取金研院 `Exam.aspx` 最新招考清單 JSON |
 | `npm run scrape:calendar` | 本機抓取金研院全部招考時程表 PDF 並輸出同步 JSON |
-| `npm run sync:calendar` | 本機抓取 TABF 時程表 PDF 並經 SSH 同步至正式站（支援 `--dry-run`／`--local`） |
+| `./sync-calendar.sh` | 本機抓取研訓院時程表 PDF，依現有設定同步至正式站（支援 `--local`） |
+| `./sync-calendar.sh --dry-run` | 預覽同步資料，輸出 JSON |
 | `npm run build` | 完整建置（含 `extract:questions` 與預渲染），輸出到 `dist/` |
 | `npm run preview` | 用 Vite 預覽 `dist/` 的建置結果，模擬正式靜態站 |
 
@@ -245,7 +256,8 @@ npm run make:answer-prompts -- 5
 - **邊緣快取**：公開 GET API 帶 `s-maxage=10`，搭配 Cloudflare `/api/*` Cache Rule，由邊緣吸收重複讀取，e2-micro 在高流量下幾乎閒置。
 - **防火牆**：GCP 80/443 只允許 Cloudflare 網段，外人無法繞過 Cloudflare 直連 VM（取代 Cloudflare Tunnel，單機 e2-micro 用 Tunnel 並不省錢）。
 - **公開寫入保護**：Turnstile token 必須經 API server 呼叫 Siteverify 驗證，前端 widget 本身不構成信任邊界。
-- **招考行事曆監控與同步**：[.github/workflows/watch-tabf-exams.yml](.github/workflows/watch-tabf-exams.yml) 每日台北時間 `09:30` 與 `18:30`（錯開 `03:30` SQLite 備份與 `04:00` 每日部署）抓取 `www.tabf.org.tw/Exam.aspx` 並經既有指紋驗證 SSH 執行 `deploy/sync-calendar.sh --alerts`，若出現未收錄的新招考即透過 VM 既有 Resend 設定寄出彙整提醒信；因 `svc.tabf.org.tw` 會阻擋海外雲端機房 IP，收到通知後由本機執行 `npm run sync:calendar` 抓取時程表 PDF 並同步上站。
+- **招考行事曆監控與同步**：[.github/workflows/watch-tabf-exams.yml](.github/workflows/watch-tabf-exams.yml) 每日台北時間 `09:30` 與 `18:30`（錯開 `03:30` SQLite 備份與 `04:00` 每日部署）抓取 `www.tabf.org.tw/Exam.aspx` 並經既有指紋驗證 SSH 執行 `deploy/sync-calendar.sh --alerts`，若出現未收錄的新招考即透過 VM 既有 Resend 設定寄出彙整提醒信；因 `svc.tabf.org.tw` 會阻擋海外雲端機房 IP，收到通知後由本機執行 `./sync-calendar.sh` 抓取時程表 PDF 並透過獨立 Bearer token（`SYNC_CALENDAR_TOKEN`）呼叫 `POST /api/sync-calendar` 同步上站。
+- **Remote MCP Worker 獨立部署**：[.github/workflows/deploy-mcp-worker.yml](.github/workflows/deploy-mcp-worker.yml) 在 `workers/mcp/**`、`src/lib/scoringCore.ts` 或 `src/lib/salary.ts` 異動時自動執行測試、型別檢查、`wrangler deploy` 與線上 smoke check，完全不經過 GCP VM。
 
 部署細節見：
 
@@ -261,8 +273,8 @@ npm run make:answer-prompts -- 5
 目前這套不是 AI 即時判斷，而是透明、可調整的規則式推薦系統。實作位置主要在：
 
 - `scripts/extract-questions.mjs`：優先讀取 `bank123_pdftojson.json` 的語意標註；若檔案不存在，才從 PDF 抽題並用關鍵字規則產生標籤與難度。
-- `src/lib/scoring.ts`：依考生條件計算每題分數。
-- `src/pages/HomePage.tsx`：排序、篩選並顯示推薦題目。
+- `src/lib/scoringCore.ts`、`src/lib/scoring.ts`：純 TypeScript 規則計分引擎，由瀏覽器端與 Cloudflare Workers MCP 共用。
+- `src/pages/SelectorPage.tsx`：排序、篩選、顯示推薦理由、答案展開與練習進度。
 
 ### 資料處理流程
 

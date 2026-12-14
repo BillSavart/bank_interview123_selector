@@ -1,6 +1,6 @@
 # 部署到 GCP e2-micro + Cloudflare 網域
 
-這個專案主體是靜態 SPA。答案在 build 後由前端規則與題庫標籤產生；參考答案評分、匿名留言、投稿與審核等互動功能由輕量 Node API 處理，資料儲存在 VM 本機 Docker volume，不需要 Firebase、外部資料庫、LLM key 或 Vercel。Runtime 外部整合只有 Cloudflare Turnstile（公開投稿／留言驗證）與選用的 Resend Email API（投稿持久化後通知管理員）。
+這個專案主體是靜態 SPA。答案在 build 後由前端規則與題庫標籤產生；參考答案評分、匿名留言、投稿與審核等互動功能由輕量 Node API 處理，資料儲存在 VM 本機 Docker volume，不需要 Firebase、外部資料庫、LLM key 或 Vercel。Runtime 外部整合包含 Cloudflare Turnstile（公開投稿／留言驗證）、選用的 Resend Email API（投稿與新招考通知），以及獨立掛載在同網域 `/mcp` 的 Cloudflare Workers Remote MCP Server（唯讀，與 VM 資源隔離）。
 
 ## 架構
 
@@ -12,6 +12,7 @@ Cloudflare（橘雲 Proxied / CDN）
   |- 邊緣快取公開 GET API（/api/* Cache Rule，吃 s-maxage=10）
   |- 邊緣 TLS、DDoS 防護、隱藏 origin IP
   |- Turnstile Managed challenge（投稿／留言 token）
+  |- Cloudflare Worker（/mcp、/mcp/*）：唯讀 Remote MCP、邊緣快取、Rate Limiter、Analytics Engine
   |
   v   （只接受 Cloudflare IP；GCP 防火牆 80/443 鎖定 CF 網段）
 GCP e2-micro VM
@@ -49,6 +50,7 @@ GCP e2-micro VM
 7. **Turnstile** 建立 Managed widget，加入根網域與 `www`，Pre-clearance 保持關閉；把 Site/Secret key 寫進 VM `deploy/.env`。
 8. **Security → Settings → Security.txt** 設定聯絡方式、到期日、語言與 canonical URL，並啟用開關。
 9. Cloudflare 帳戶的 **Profile → Authentication** 啟用 MFA；這是帳戶保護，與網站的 Turnstile 不同。
+10. **Remote MCP Worker（選用）**：若啟用 `/mcp` 唯讀端點，請於 Cloudflare Dashboard 啟用 **Workers Analytics Engine**，建立限定此帳號與網域的 Workers API Token，並將 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID` 設進 GitHub Secrets；詳見 [workers/mcp/README.md](../workers/mcp/README.md) 與 [CICD.md](CICD.md)。
 
 若啟用投稿 Email 通知，另外在 Resend 建立 `send.你的網域` 等寄信子網域，並把 Resend
 提供的 SPF／DKIM 紀錄加到 Cloudflare（保持 DNS only）。這與 Cloudflare Email Routing
