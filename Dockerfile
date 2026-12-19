@@ -1,7 +1,7 @@
 # Frontend image: build the SPA and serve it with Caddy.
 # Built in CI — never on the e2-micro VM (1GB RAM would OOM on `vite build`).
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
 WORKDIR /app
 RUN apk add --no-cache curl unzip
 COPY package*.json ./
