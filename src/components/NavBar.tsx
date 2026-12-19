@@ -7,6 +7,7 @@ const examLinks = [
   { to: '/selector', label: '面試題目篩選' },
   { to: '/calendar', label: '招考行事曆' },
   { to: '/scores-map', label: '筆試門檻地圖' },
+  { to: '/certificates', label: '證照專區' },
   { to: '/venues', label: '試場資訊' },
 ];
 

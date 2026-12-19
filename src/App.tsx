@@ -12,6 +12,7 @@ import { NumberTrainerPage } from './pages/NumberTrainerPage';
 import { SalaryCalculatorPage } from './pages/SalaryCalculatorPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { MapPage } from './pages/MapPage';
+import { CertificatePage } from './pages/CertificatePage';
 import { VenuePage } from './pages/VenuePage';
 import { ExperiencePage } from './pages/ExperiencePage';
 import { ExperiencePostPage } from './pages/ExperiencePostPage';
@@ -32,6 +33,7 @@ export function App() {
         {publicFeatures.salary && <Route path="salary" element={<SalaryCalculatorPage />} />}
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="scores-map" element={<MapPage />} />
+        <Route path="certificates" element={<CertificatePage />} />
         <Route path="venues" element={<VenuePage />} />
         {publicFeatures.experience && <Route path="experience" element={<ExperiencePage />} />}
         {publicFeatures.experience && <Route path="experience/:id" element={<ExperiencePostPage />} />}

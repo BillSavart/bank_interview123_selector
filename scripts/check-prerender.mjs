@@ -23,7 +23,7 @@ if (robots.includes('/api/sitemap-posts.xml') !== publicFeatures.experience) {
 if (!/^Content-Signal:\s*search=yes,\s*ai-input=yes,/m.test(robots)) {
   throw new Error('check-prerender: missing Content-Signal directive in robots.txt');
 }
-for (const path of ['/selector', '/calendar', '/scores-map', '/venues', '/experience', '/salary', '/number-trainer', '/check-game']) {
+for (const path of ['/selector', '/calendar', '/scores-map', '/certificates', '/venues', '/experience', '/salary', '/number-trainer', '/check-game']) {
   const enabled = isPublicPathEnabled(path);
   if (sitemapPaths.includes(path) !== enabled || existsSync(join(DIST, path, 'index.html')) !== enabled) {
     throw new Error(`check-prerender: incorrect public visibility for ${path}`);

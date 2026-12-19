@@ -81,7 +81,7 @@
 	# Markdown content negotiation: agents requesting Accept: text/markdown
 	# receive clean build-time Markdown mirrors without SPA/script overhead.
 	@markdownpage {
-		path / /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /venues /venues/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
+		path / /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /certificates /certificates/ /venues /venues/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
 		header Accept *text/markdown*
 	}
 	handle @markdownpage {
@@ -100,7 +100,7 @@
 	# Known public pages have a generated dist/<route>/index.html containing a
 	# crawlable HTML fallback. Restricting the matcher prevents arbitrary paths
 	# from returning a 200 homepage shell (soft 404).
-	@publicpage path / /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /venues /venues/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
+	@publicpage path / /methodology /methodology/ /selector /selector/ /calendar /calendar/ /scores-map /scores-map/ /certificates /certificates/ /venues /venues/ /experience /experience/ /salary /salary/ /number-trainer /number-trainer/ /check-game /check-game/ /about /about/ /privacy /privacy/ /terms /terms/ /disclaimer /disclaimer/
 	handle @publicpage {
 		root * /srv
 		import agent_discovery_headers

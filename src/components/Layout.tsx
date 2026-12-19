@@ -12,6 +12,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/selector': '面試題目篩選器',
   '/calendar': '招考行事曆',
   '/scores-map': '筆試門檻',
+  '/certificates': '證照專區',
   '/venues': '試場資訊',
   '/experience': '經驗分享',
   '/methodology': '資料來源與編輯方法',

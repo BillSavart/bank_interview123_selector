@@ -6582,3 +6582,84 @@ select {
   margin-top: 2rem;
   text-align: center;
 }
+
+/* 證照專區 ---------------------------------------------------------------- */
+.cert-page { color: #18212f; }
+.cert-title { margin: 0.4rem 0 0.6rem; font-size: clamp(1.5rem, 2.8vw, 2.15rem); font-weight: 800; line-height: 1.3; color: #17313d; }
+.cert-intro, .cert-lead { max-width: 46rem; color: #475569; line-height: 1.75; }
+.cert-intro { margin-bottom: 1.25rem; }
+.cert-section { margin-bottom: 2.75rem; }
+.cert-section h2 { margin: 0 0 0.5rem; font-size: 1.3rem; font-weight: 800; color: #17313d; }
+.cert-method { max-width: 46rem; margin: 0.9rem 0 0; color: #64748b; font-size: 0.85rem; line-height: 1.7; }
+
+.cert-roles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.75rem; }
+.cert-roles button { min-height: 44px; padding: 0.5rem 1.1rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #334155; font-weight: 700; }
+.cert-roles button:hover { border-color: #0f766e; }
+.cert-roles button.is-active { border-color: #0f766e; background: #0f766e; color: #fff; }
+
+/* 一整塊格子，用 1px 間隙當分隔線；欄數由張數決定，讓每一列都排滿。 */
+.cert-route { display: grid; grid-template-columns: repeat(var(--cert-cols, 4), minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; border: 1px solid #dbe5e3; border-radius: 0.9rem; background: #dbe5e3; list-style: none; counter-reset: cert-step; overflow: hidden; }
+.cert-route > li { background: #fff; counter-increment: cert-step; }
+.cert-route label { display: grid; grid-template-columns: 1.4rem 1fr; grid-template-rows: 1fr auto; gap: 0.35rem 0.4rem; height: 100%; padding: 0.7rem 0.9rem; cursor: pointer; }
+.cert-route label::before { content: counter(cert-step); color: #0f766e; font-size: 1.1rem; font-weight: 800; line-height: 1.2; }
+.cert-route label:hover { background: #f4faf8; }
+.cert-route > li.is-owned label { background: #e2f3f0; }
+.cert-route-name { color: #17313d; font-size: 0.95rem; font-weight: 700; line-height: 1.35; }
+.cert-route-own { grid-column: 2; display: flex; align-items: center; gap: 0.4rem; color: #334155; font-size: 0.88rem; font-weight: 600; }
+.cert-route-own input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: #0f766e; }
+.cert-route > li.is-owned .cert-route-own { color: #0f766e; font-weight: 800; }
+.cert-own { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; min-height: 44px; font-size: 0.9rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.cert-own input { width: 1.15rem; height: 1.15rem; accent-color: #0f766e; }
+
+.cert-owned { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0 0 0.9rem; padding: 0.6rem 1rem; border: 1px solid #e2e8f0; border-radius: 0.8rem; background: #fff; }
+.cert-owned legend { float: none; width: auto; margin: 0; padding: 0 0.4rem; color: #475569; font-size: 0.88rem; font-weight: 700; }
+
+.cert-levels { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin: 0 0 0.9rem; padding: 0; list-style: none; }
+.cert-tag { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.2rem 0.45rem; border: 1px solid transparent; border-radius: 0.4rem; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.cert-tag.is-apply { background: #17313d; color: #fff; }
+.cert-tag.is-onboard { background: #0f766e; color: #fff; }
+.cert-tag.is-probation { background: #cfe9e5; color: #0b4a44; }
+.cert-tag.is-pick { border: 1px dashed #0f766e; background: #fff; color: #0f4f49; }
+.cert-tag.is-bonus { background: #f1f5f9; color: #475569; }
+.cert-tag.is-owned { opacity: 0.6; }
+
+.cert-table { width: 100%; border: 1px solid #e2e8f0; border-collapse: separate; border-spacing: 0; border-radius: 0.8rem; background: #fff; overflow: hidden; }
+.cert-table th, .cert-table td { padding: 0.75rem 0.35rem; border-bottom: 1px solid #e8eef0; text-align: center; vertical-align: middle; }
+.cert-table tbody tr:last-child > * { border-bottom: 0; }
+.cert-table thead th { background: #eef5f4; color: #17313d; font-size: 0.85rem; white-space: nowrap; }
+.cert-table th:first-child { width: 17rem; padding-left: 1rem; text-align: left; font-weight: 400; }
+.cert-table thead th:first-child { font-weight: 700; }
+.cert-table tbody th > span { display: block; }
+.cert-bank { font-weight: 800; }
+.cert-job { color: #334155; font-size: 0.9rem; }
+.cert-exp, .cert-note { color: #64748b; font-size: 0.8rem; line-height: 1.55; }
+.cert-status { margin: 0.25rem 0; font-size: 0.82rem; font-weight: 700; }
+.cert-status.is-missing { color: #a1440b; }
+.cert-status.is-open { color: #0f4f49; }
+.cert-status.is-done { color: #0f766e; }
+.cert-table td.cert-english { width: 8.6rem; background: #f7faf9; }
+.cert-english > div + div { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #cfdcd9; }
+.cert-english-when { display: block; margin-top: 0.2rem; color: #475569; font-size: 0.78rem; line-height: 1.4; }
+.cert-english-level { display: block; margin-top: 0.15rem; color: #475569; font-size: 0.8rem; line-height: 1.4; }
+.cert-english-level.is-must { color: #17313d; font-size: 0.85rem; font-weight: 800; }
+.cert-table a { display: inline-flex; align-items: center; gap: 0.25rem; color: #0f766e; font-size: 0.8rem; }
+
+@media (max-width: 991.98px) {
+  .cert-route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* 欄位多，窄螢幕改成一家一張卡，只列有要求的證照。 */
+  .cert-table { border: 0; background: none; }
+  .cert-table thead { display: none; }
+  .cert-table, .cert-table tbody { display: block; }
+  .cert-table tr { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.7rem; padding: 0.95rem 1rem; border: 1px solid #e2e8f0; border-radius: 0.8rem; background: #fff; }
+  .cert-table tbody th:first-child { width: 100%; padding: 0 0 0.35rem; border: 0; }
+  .cert-table tbody td { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0; border: 0; font-size: 0.85rem; }
+  .cert-table tbody td::before { content: attr(data-label); font-weight: 700; }
+  .cert-table tbody td:not(.is-empty) { margin-right: 0.5rem; }
+  .cert-table tbody td.is-empty { display: none; }
+  .cert-table td.cert-english { width: 100%; background: none; }
+  .cert-table tbody td.cert-english { flex-wrap: wrap; align-items: flex-start; }
+  .cert-english > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+  .cert-english > div + div { width: 100%; margin-top: 0.1rem; padding: 0.4rem 0 0 2.2rem; }
+  .cert-english-when, .cert-english-level { margin-top: 0; }
+}

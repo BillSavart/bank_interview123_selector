@@ -9,6 +9,7 @@ import {
   Hash,
   CalendarDays,
   MapPinned,
+  GraduationCap,
   MapPin,
   Mail,
 } from 'lucide-react';
@@ -87,6 +88,18 @@ export function AboutPage() {
         <li>點任一考區，右側會顯示該區分數、與上一梯的升降，以及最近幾梯的分數折線。</li>
         <li>右側「難度排行」依分數高低列出當梯各考區；同色同分的相鄰考區會合併顯示。</li>
         <li>資料整理自公開招考結果，僅供落點參考，實際門檻仍以各行庫正式公告為準。</li>
+      </ol>
+
+      <h2 className="about-h2">
+        <GraduationCap size={18} /> 證照專區
+      </h2>
+      <p className="about-text">
+        <Link to="/certificates">證照專區</Link>整理八大行庫各類組的證照要求，並為一般金融與理財人員排出推薦的考照順序。
+      </p>
+      <ol className="about-list">
+        <li>先選類組，再勾選已取得的證照，就能看到各行庫還缺幾張才能報考、錄取後還要補幾張。</li>
+        <li>表格會標出每張證照是報考必備、到職前還是試用期內要有，英文檢定門檻獨立一欄。</li>
+        <li>資料依各行庫最近一次簡章整理，要求可能調整，報名前請以當次簡章為準。</li>
       </ol>
 
       <h2 className="about-h2">

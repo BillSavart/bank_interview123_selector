@@ -8,6 +8,8 @@
 // the rest get title + description text only, no thumbnail.
 import { appendFile, copyFile, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { isPublicPathEnabled, publicFeatures } from '../src/data/publicFeatures.ts';
+import { BANK_SOURCES, ROLES, SLOTS, certificatesReviewed } from '../src/data/certificates.ts';
+import { ENGLISH_LABEL, levelLabel, pickLabel, recommendedRoute, requirementsFor } from '../src/lib/certificateRoute.ts';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,6 +38,7 @@ const ROUTES = [
   { path: '/selector',       title: '面試題目篩選器', desc: '依考生背景排序 123 題公股銀行常見口試題，附答題方向與示範回答。' },
   { path: '/calendar',       title: '招考行事曆',     desc: '八大公股銀行報名、筆試、面試與放榜日期，一頁掌握。',     image: { file: 'calendar.jpg',   w: 1200, h: 938 } },
   { path: '/scores-map',     title: '筆試門檻',       desc: '以台灣地圖呈現八大公股行庫歷年各考區的筆試錄取分數。', image: { file: 'scores-map.jpg', w: 1200, h: 1200 } },
+  { path: '/certificates',   title: '證照專區',     desc: '整理八大公股行庫一般金融、經驗行員、徵授信與理財人員的證照要求，附英文檢定門檻與推薦考照順序。' },
   { path: '/venues',         title: '試場資訊',       desc: '各家公股銀行招考各試場的面試情報彙整，題目方向與考驗重點一頁掌握。' },
   { path: '/experience',     title: '經驗分享',       desc: '公股銀行考試篇與工作篇的第一手經驗分享。' },
   { path: '/salary',         title: '年薪計算機',     desc: '設定 1～30 年年資，試算公股銀行的總薪資、當年年薪與平均月領，含每年調薪 2% 與升等機制說明。' },
@@ -54,6 +57,7 @@ const NAV_LINKS = [
   ['/selector', '面試題目'],
   ['/calendar', '招考行事曆'],
   ['/scores-map', '筆試門檻'],
+  ['/certificates', '證照專區'],
   ['/venues', '試場資訊'],
   ['/experience', '經驗分享'],
   ['/salary', '年薪計算機'],
@@ -67,6 +71,36 @@ const formatMrt = (mrt) => {
   const dist = mrt.meters >= 1000 ? `約 ${(mrt.meters / 1000).toFixed(1)} 公里` : `約 ${mrt.meters} 公尺`;
   return `捷運${mrt.station}站（${lines}，直線${dist}）`;
 };
+
+// One plain-data view of the certificates page, shared by the HTML and Markdown mirrors.
+const slotName = (id) => SLOTS.find((slot) => slot.id === id).name;
+const certificateRoles = ROLES.map((role) => {
+  const route = recommendedRoute(role.id);
+  return {
+    name: role.name,
+    order: role.route && route.steps.map((step) => slotName(step.slot)),
+    bankCount: route.bankCount,
+    banks: requirementsFor(role.id).map((req) => {
+      const names = new Map();
+      for (const slot of SLOTS) {
+        const label = levelLabel(req, slot.id);
+        if (label) names.set(label, [...(names.get(label) ?? []), slot.name]);
+      }
+      const byLevel = ['報考必備', '到職前', '試用期內', ...names.keys()]
+        .filter((label, i, all) => names.has(label) && all.indexOf(label) === i)
+        .map((label) => `${label}：${names.get(label).join('、')}`);
+      const picks = [
+        req.applyPick && `報考前 ${pickLabel(req.applyPick)}`,
+        req.probationPick && `試用期內 ${pickLabel(req.probationPick)}`,
+      ].filter(Boolean);
+      return {
+        title: `${req.bank} ${req.title}`,
+        text: [req.experience, ...byLevel, ...picks, `英文：${(req.english ?? [{ need: 'none', level: '不要求' }]).map((r) => `${r.when ? `${r.when}：` : ''}${[ENGLISH_LABEL[r.need], r.level].filter(Boolean).join(' ')}${r.equals ? `（相當${r.equals}）` : ''}`).join('；')}`, req.note?.replace(/。$/, '')].filter(Boolean).join('；'),
+        source: BANK_SOURCES[req.source],
+      };
+    }),
+  };
+});
 
 function buildJsonLd(route) {
   const url = `${BASE}${route.path}`;
@@ -215,6 +249,12 @@ function renderPageData(path) {
       `<li id="q-${id}" value="${id}">${esc(question)} <small>（${esc(category)}）</small></li>`,
     );
     return `${link}<h2>公股銀行招考討論區 Jack／聯合哥口試題庫</h2><ol>${items.join('\n')}</ol>`;
+  }
+  if (path === '/certificates') {
+    const roles = certificateRoles.map((role) => `<section><h2>${esc(role.name)}</h2>
+${role.order ? `<p>推薦順序（統計 ${role.bankCount} 家）：${esc(role.order.join(' → '))}</p>\n` : ''}<ul>${role.banks.map((b) => `<li><strong>${esc(b.title)}</strong>：${esc(b.text)}。<a href="${esc(b.source.url)}">${esc(b.source.label)}簡章</a></li>`).join('\n')}</ul></section>`).join('\n');
+    return `<p>核對日期：${certificatesReviewed}。報名前請以當次簡章為準。</p>
+${roles}`;
   }
   if (path === '/venues') {
     const links = `<p><a href="${VENUES_PATH}" type="application/json">考場座標、捷運距離與缺考／試場備註（JSON）</a>　<a href="${INTERVIEWS_PATH}" type="application/json">完整口試題庫與面試回報（JSON）</a></p>`;
@@ -366,6 +406,17 @@ function renderMarkdown(route) {
       ...interviewData.questions.map((q) => `${q.id}. ${q.question}（${q.category}｜${q.difficulty}）`),
       '',
     );
+    return header.join('\n');
+  }
+
+  if (route.path === '/certificates') {
+    header.push(`核對日期：${certificatesReviewed}。報名前請以當次簡章為準。`, '');
+    for (const role of certificateRoles) {
+      header.push(`## ${role.name}`, '');
+      if (role.order) header.push(`推薦順序（統計 ${role.bankCount} 家）：${role.order.join(' → ')}`, '');
+      for (const b of role.banks) header.push(`- **${b.title}**：${b.text}。[${b.source.label}簡章](${b.source.url})`);
+      header.push('');
+    }
     return header.join('\n');
   }
 

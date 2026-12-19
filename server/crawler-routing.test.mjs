@@ -26,6 +26,13 @@ describe.each(configs)('$file crawler & agent routing', ({ text }) => {
     expect(publicPages).toContain('/methodology');
   });
 
+  it('serves the certificates page as both HTML and Markdown', () => {
+    const publicPages = text.match(/@publicpage path[^\n]+/)?.[0] || '';
+    const markdownPages = text.match(/@markdownpage \{\n\s*path[^\n]+/)?.[0] || '';
+    expect(publicPages).toContain(' /certificates /certificates/ ');
+    expect(markdownPages).toContain(' /certificates /certificates/ ');
+  });
+
   it('publishes RFC 8288 Link headers and Vary: Accept for agent discovery', () => {
     expect(text).toContain('rel="api-catalog"');
     expect(text).toContain('rel="service-desc"');

@@ -31,6 +31,12 @@
 - districts[i] 是該梯次的合併考區清單，每組列出共用門檻的考區名稱。isCore 表示可直接對應地圖的主要考區，parent 是所屬主要考區或 null，nonGeo 表示非地理類組。
 - regionToCounty 將主要考區名稱對應至縣市陣列。`/banks-data.json` 另含 map 的 width、height、counties、centroids、polys 用於繪製地圖。比較分數時請保留銀行、梯次與考區，不同職組的分數未必可直接比較。
 
+## 證照專區
+
+- [證照專區](https://bank-interview-advisor.com/certificates)（以 `Accept: text/markdown` 取得完整文字版）整理八大行庫一般金融、經驗行員、徵授信與理財人員的證照要求（報考必備、到職前、試用期內）與英文檢定門檻，以及一般金融與理財人員的推薦考照順序。`?role=` 可指定 `general`、`experienced`、`credit` 或 `wealth`。
+
+更新頻率：人工核對新簡章後更新，無固定週期，頁面標示核對日期。引用時請區分報考必備、到職前、試用期內與加分，並以當次簡章為準。
+
 ## 試場資訊
 
 - [考場交通、捷運距離與缺考／試場備註（GET /data/venues.v1.json）](https://bank-interview-advisor.com/data/venues.v1.json)

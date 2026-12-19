@@ -7,6 +7,7 @@ import {
   Calculator,
   CalendarDays,
   ClipboardList,
+  GraduationCap,
   MapPin,
   MapPinned,
   Sparkles,
@@ -32,6 +33,12 @@ const features = [
     icon: MapPinned,
     title: '筆試門檻地圖',
     desc: '用台灣地圖看各考區歷年筆試門檻，挑出最有機會上榜的考區。',
+  },
+  {
+    to: '/certificates',
+    icon: GraduationCap,
+    title: '證照專區',
+    desc: '看各行庫要哪些證照、英文要幾分，也能勾選已取得的證照，算出還缺幾張。',
   },
   {
     to: '/venues',
