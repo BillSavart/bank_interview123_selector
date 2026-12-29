@@ -567,8 +567,10 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
     }
 
     // 3. Skip non-calendar administrative steps (admissions pass, appeals, uploads, etc.)
-    // Exception: capture Stage-3 vague interview notice (e.g. 彰銀 第三階段口試(複試)).
-    if (/入場通知書|疑義|複查|上傳|履歷|適性測驗|適性評量|視訊面談|注意事項|列印|繳費|繳款|退費/.test(label)) {
+    // Exception 1: keep combined document-review result + admissions pass notices (e.g. 華南 116).
+    // Exception 2: capture Stage-3 vague interview notice (e.g. 彰銀 第三階段口試(複試)).
+    const isReviewResultWithPass = /書(?:面)?審(?:查)?結果/.test(label) && /入場通知書/.test(label);
+    if (!isReviewResultWithPass && /入場通知書|疑義|複查|上傳|履歷|適性測驗|適性評量|視訊面談|注意事項|列印|繳費|繳款|退費/.test(label)) {
       if (stage.num === 3 && /複試|口試|面試/.test(stage.raw + label)) {
         const vague = extractVagueSchedulePhrase(nonPlaceholder.join(' '));
         if (vague) addNote(`第三階段口試(複試)：${vague}`);
@@ -621,7 +623,10 @@ export function parseSchedulePdfData({ tables = [], text = '', title, url, slug 
       /(?:結果|成績)/.test(label) &&
       !/錄取名單|最終/.test(label)
     ) {
-      const isWrittenResult = (stage.hasWritten || /筆試|測驗/.test(label)) && (hasAnyWrittenStage || /筆試/.test(label));
+      const isWrittenResult =
+        !isReviewResultWithPass &&
+        (stage.hasWritten || /筆試|測驗/.test(label)) &&
+        (hasAnyWrittenStage || /筆試/.test(label));
       if (isWrittenResult) {
         addDates('writtenResult', sittings, /書面審查|書審/.test(label) ? '書審／筆試結果' : '');
       } else if (dates[0]) {

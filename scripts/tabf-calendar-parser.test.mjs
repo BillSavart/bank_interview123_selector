@@ -273,4 +273,59 @@ describe('tabf-calendar-parser', () => {
     ]));
     expect(ev.note).toContain('12月上旬起陸續個別通知（儲備菁英人才 A、B 免參加）');
   });
+
+  it('keeps combined pre-written document-review result and admissions pass rows as stageResult (115hncb05 pattern)', () => {
+    const tables = [
+      [
+        ['試\n別', '要 項', '時 間', '備 註'],
+        ['甄選類別', '金融基測(FIT)甄試類別', '筆試測驗甄試類別'],
+        [
+          '第\n一\n試\n：\n書\n面\n審\n查\n/\n筆\n試',
+          '報名期間',
+          '115 年 10 月\n115 年 11 月',
+          '22 日(星期四)17：00\n至 25 日(星期三)17：00',
+          '2.凡未上傳、逾期上傳或書面審查未通過者視同未完成報名。',
+        ],
+        ['書面履歷上傳\n截止時間', '115 年 11 月', '27 日(星期五)17:00'],
+        ['筆試測驗甄試類別\n書審結果及\n筆試入場通知書\n查詢', '-', '115年12月14日(星期一)14：00', '甄試專區公告開放查詢'],
+        ['測驗日期', '-', '115 年 12 月 19 日(星期六)', '僅設台北(雙北)考區。'],
+        ['金融基測(FIT)甄試\n類別書審結果\n及\n筆試測驗結果查詢', '116 年 1 月', '7 日(星期四)14：00', '甄試專區公告開放查詢'],
+        ['第\n二\n試\n：\n面\n試', '測驗入場通知書\n查詢', '116 年 1 月 11 日(星期一)14：00', '請至甄試專區查詢'],
+        ['測驗日期', '116 年 1 月 17 日(星期日)', '1.僅設台北(雙北)考區。'],
+        ['甄試結果查詢', '116 年 1 月 25 日(星期一)14：00', '1.請至甄試專區查詢'],
+      ],
+    ];
+    const text = `
+報名期間
+115 年 10 月 22 日(星期四)17：00
+至
+115 年 11 月 25 日(星期三)17：00
+書面履歷上傳截止時間 115 年 11 月 27 日(星期五)17:00
+    `;
+    const ev = parseSchedulePdfData({
+      tables,
+      text,
+      title: '華南銀行116年度新進人員甄試',
+      url: 'https://svc.tabf.org.tw/115hncb05/',
+      slug: '115hncb05',
+    });
+    expect(ev).toMatchObject({
+      externalKey: 'tabf:115hncb05',
+      signupStart: '2026-10-22 17:00',
+      signupEnd: '2026-11-25 17:00',
+      writtenExam: '2026-12-19',
+      writtenResult: '2027-01-07 14:00',
+      interview: '2027-01-17',
+      finalResult: '2027-01-25 14:00',
+    });
+    expect(ev.scheduleDetails).toEqual([
+      { kind: 'signup', label: '', start: '2026-10-22 17:00', end: '2026-11-25 17:00', period: '' },
+      { kind: 'upload', label: '文件上傳截止', start: '2026-11-27 17:00', end: '', period: '' },
+      { kind: 'stageResult', label: '筆試測驗甄試類別書審結果及筆試入場通知書查詢', start: '2026-12-14 14:00', end: '', period: '' },
+      { kind: 'written', label: '', start: '2026-12-19', end: '', period: '' },
+      { kind: 'writtenResult', label: '書審／筆試結果', start: '2027-01-07 14:00', end: '', period: '' },
+      { kind: 'interview', label: '', start: '2027-01-17', end: '', period: '' },
+      { kind: 'final', label: '', start: '2027-01-25 14:00', end: '', period: '' },
+    ]);
+  });
 });

@@ -60,8 +60,22 @@ for (const path of paths) {
   }
 
   const expectedType = expectedJsonLdTypes[path];
-  if (expectedType && !html.includes(`"@type":"${expectedType}"`)) {
-    throw new Error(`check-prerender: missing ${expectedType} JSON-LD for ${path}`);
+  if (expectedType) {
+    const jsonLdBlocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map((match) => JSON.parse(match[1]));
+    const matchedSchema = jsonLdBlocks.find((block) => block['@type'] === expectedType);
+    if (!matchedSchema) {
+      throw new Error(`check-prerender: missing ${expectedType} JSON-LD for ${path}`);
+    }
+    if (expectedType === 'Dataset') {
+      const descLen = typeof matchedSchema.description === 'string' ? [...matchedSchema.description.trim()].length : 0;
+      if (descLen < 50 || descLen > 5000) {
+        throw new Error(`check-prerender: Dataset description length out of range (${descLen}) for ${path}`);
+      }
+      if (matchedSchema.license !== `${BASE}/terms`) {
+        throw new Error(`check-prerender: Dataset license mismatch (${matchedSchema.license}) for ${path}`);
+      }
+    }
   }
 
   const mdFile = path === '/' ? join(DIST, 'index.md') : join(DIST, path.slice(1), 'index.md');

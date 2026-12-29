@@ -115,13 +115,15 @@ function buildJsonLd(route) {
     };
   }
   const creator = { '@type': 'Organization', name: SITE, url: `${BASE}/` };
+  const license = `${BASE}/terms`;
   if (route.path === '/calendar') {
     return {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
       name: '台灣公股銀行招考行事曆',
-      description: '八大公股銀行報名、筆試、試題解答、面試與放榜日期整理（Asia/Taipei 時區，非官方整理）。',
+      description: '八大公股銀行報名、筆試、試題解答、面試與放榜日期整理（Asia/Taipei 時區，非官方整理）。資料依各銀行官方簡章與公告持續更新，供考生追蹤重要時程使用。',
       url,
+      license,
       inLanguage: 'zh-Hant',
       isAccessibleForFree: true,
       creator,
@@ -137,6 +139,7 @@ function buildJsonLd(route) {
       name: '八大公股銀行歷年筆試門檻分數',
       description: '臺灣銀行、土地銀行、合作金庫、第一銀行、華南銀行、彰化銀行、兆豐銀行、台灣企銀歷年各考區筆試門檻整理。',
       url,
+      license,
       inLanguage: 'zh-Hant',
       isAccessibleForFree: true,
       dateModified: scoresData.meta.generated,
@@ -154,6 +157,7 @@ function buildJsonLd(route) {
       name: '公股銀行口試 123 題庫與延伸練習題組',
       description: interviewData.description,
       url,
+      license,
       inLanguage: 'zh-Hant',
       isAccessibleForFree: true,
       dateModified: interviewData.updatedAt,
@@ -170,6 +174,7 @@ function buildJsonLd(route) {
       name: '公股銀行招考試場位置、缺考統計與面試回報',
       description: venuesData.description,
       url,
+      license,
       inLanguage: 'zh-Hant',
       isAccessibleForFree: true,
       creator,
