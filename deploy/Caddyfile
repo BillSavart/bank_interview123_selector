@@ -45,6 +45,18 @@ YOUR_DOMAIN {
 		respond 404
 	}
 
+	# Permanently removed legacy routes: return 410 Gone so search engines stop
+	# re-crawling them faster than 404, and 301-redirect /interview-guide to /selector.
+	@removedgone path /branch-stats /branch-stats/* /official-doc-practice /official-doc-practice/*
+	handle @removedgone {
+		respond 410
+	}
+
+	@legacyinterviewguide path /interview-guide /interview-guide/
+	handle @legacyinterviewguide {
+		redir /selector 301
+	}
+
 	handle /api/* {
 		reverse_proxy 127.0.0.1:3000 {
 			header_up X-Bank-Client-IP {http.request.client_ip}

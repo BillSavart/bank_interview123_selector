@@ -60,4 +60,15 @@ describe.each(configs)('$file crawler & agent routing', ({ text }) => {
     expect(privatePath).toContain('/api/sync-calendar');
     expect(adminApiPath).toContain('/api/sync-calendar');
   });
+
+  it('returns 410 Gone for permanently removed tools and 301-redirects /interview-guide to /selector', () => {
+    const [publicPart] = text.split(/ADMIN_YOUR_DOMAIN|\{\$ADMIN_DOMAIN/);
+    const removedPath = publicPart.match(/@removedgone path[^\n]+/)?.[0] || '';
+    expect(removedPath).toContain('/branch-stats');
+    expect(removedPath).toContain('/official-doc-practice');
+    expect(removedPath).toContain('/official-doc-practice/*');
+    expect(publicPart).toMatch(/handle @removedgone \{\s*respond 410\s*\}/);
+    expect(publicPart).toMatch(/@legacyinterviewguide path \/interview-guide \/interview-guide\//);
+    expect(publicPart).toMatch(/handle @legacyinterviewguide \{\s*redir \/selector 301\s*\}/);
+  });
 });
